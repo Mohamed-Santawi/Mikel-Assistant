@@ -97,10 +97,12 @@ if (existsSync(log)) {
   const sign = (body) => { const ts = String(Math.floor(Date.now() / 1000)); return { ts, sig: 'sha256=' + createHmac('sha256', SECRET).update(`${ts}.${JSON.stringify(body)}`).digest('hex') }; };
   const asRequest = (e) => { const { ts, sig } = sign(e.body); return [{ json: { headers: { 'x-ea-timestamp': ts, 'x-ea-signature': sig }, body: e.body } }]; };
 
+  const need = (name) => { const e = events.findLast((x) => x.body.event_name === name); if (!e) console.log(`  – skipped: no ${name} event captured yet`); return e; };
   console.log('03 Staff reply');
-  {
+  const e3 = need('api.message.outbound_requested');
+  if (e3) {
     const w = wf('03-erp-outbound.json'); const cfg = config(w);
-    const e = events.findLast((x) => x.body.event_name === 'api.message.outbound_requested');
+    const e = e3;
     const verified = run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': asRequest(e) });
     ok(verified[0].json.event_id === e.body.event_id, 'accepts a correctly signed event');
     let threw = false;
@@ -112,18 +114,20 @@ if (existsSync(log)) {
     ok(closed[0].json.payload.template.name === 'ea_followup_v1', 'falls back to the approved template outside the window');
   }
   console.log('04 Staff alerts');
-  {
+  const e4 = need('wf.task.created');
+  if (e4) {
     const w = wf('04-staff-alerts.json'); const cfg = config(w);
-    const e = events.findLast((x) => x.body.event_name === 'wf.task.created');
+    const e = e4;
     const v = run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': asRequest(e) });
     const items = run(codeOf(w, 'One item per person and channel'), { Config: cfg }, v);
     ok(items.length >= 1 && items[0].json.payload.template.name === 'ea_staff_task_v1', `alerts ${items[0].json.payload.to} with template ea_staff_task_v1`);
     ok(items[0].json.payload.template.components[0].parameters.length === 3, 'template has the 3 parameters (name, text, link)');
   }
   console.log('05 RFQ send');
-  {
+  const e5 = need('prc.spot.requested');
+  if (e5) {
     const w = wf('05-rfq-send.json'); const cfg = config(w);
-    const e = events.findLast((x) => x.body.event_name === 'prc.spot.requested');
+    const e = e5;
     const v = run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': asRequest(e) });
     const items = run(codeOf(w, 'One item per recipient'), {}, v);
     const wa = items.filter((i) => i.json.channel === 'WHATSAPP'); const em = items.filter((i) => i.json.channel === 'EMAIL');

@@ -40,5 +40,11 @@ if (process.argv[2]) {
   await send('EMAIL', 'sarah@gulfretail.example', `Please check EA-AF-${year}-99999`, 'Missing shipment');
   await send('WHATSAPP', '966555000999', `وين شحنتي EA-AF-${year}-90001`);
   await send('WHATSAPP', '966555000998', 'مرحبا، ابي اسعار الشحن البري للدمام');
-  await send('WHATSAPP', '966501110002', 'The cargo arrived damaged, I want to file a complaint');
+  const c = await send('WHATSAPP', '966501110002', 'The cargo arrived damaged, I want to file a complaint');
+  // A staff member answers from the inbox (dev headers; needs AUTH_DEV_BYPASS=true) → relay → n8n workflow 03.
+  const h = { 'content-type': 'application/json', 'x-dev-tenant': '11111111-1111-1111-1111-111111111111', 'x-dev-companies': '22222222-2222-2222-2222-222222222222',
+    'x-company-id': '22222222-2222-2222-2222-222222222222', 'x-dev-user': '44444444-0000-0000-0000-000000000005' };
+  const r = await fetch(`${API}/v1/m35/conversations/${c.conversation_id}/reply`, { method: 'POST', headers: h,
+    body: JSON.stringify({ text: 'Dear Sarah, we are sorry. Our team will inspect the cargo today and call you within the hour.' }) });
+  console.log(`\n▶ staff reply from the inbox → ${r.status === 201 ? 'queued for n8n (api.message.outbound_requested)' : 'HTTP ' + r.status}`);
 }
