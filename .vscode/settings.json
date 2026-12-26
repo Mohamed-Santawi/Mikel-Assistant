@@ -1,0 +1,14 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[sql]": { "editor.formatOnSave": false },
+  "[python]": { "editor.defaultFormatter": null },
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "files.exclude": { "**/.turbo": true, "**/dist": true },
+  "search.exclude": {
+    "**/node_modules": true, "**/.next": true,
+    "packages/db/src/schema.ts": true, "packages/contracts/src/openapi.ts": true,
+    "spec/original/*.json": true
+  },
+  "files.readonlyInclude": { "spec/original/**": true, "packages/db/src/schema.ts": true, "packages/contracts/src/openapi.ts": true }
+}

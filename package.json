@@ -1,0 +1,26 @@
+{
+  "name": "early-arrive-erp",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d postgres",
+    "db:migrate": "pnpm --filter @ea/db migrate",
+    "db:test": "pnpm --filter @ea/db test:sql",
+    "db:types": "pnpm --filter @ea/db gen",
+    "contracts:fix": "python3 tools/spec-review/build_fixes.py > db/migrations/0002_frd_review_fixes.sql && python3 tools/spec-review/fix_contracts.py",
+    "contracts:types": "pnpm --filter @ea/contracts gen",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0",
+    "prettier": "^3.5.0"
+  }
+}

@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/* Early Arrive brand (docs/brand/README.md) */
+@theme {
+  --color-navy: #212654;
+  --color-navy-700: #3a346d;
+  --color-orange: #e9741f;
+  --color-sand: #f4f3ef;
+  --color-mist: #9797ac;
+  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+body { background: var(--color-sand); color: var(--color-navy); }

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm install)", "Bash(pnpm build)", "Bash(pnpm test)", "Bash(pnpm typecheck)", "Bash(pnpm lint)",
+      "Bash(pnpm db:migrate)", "Bash(pnpm db:test)", "Bash(pnpm db:types)", "Bash(pnpm contracts:types)",
+      "Bash(pnpm --filter:*)", "Bash(pnpm exec vitest:*)",
+      "Bash(python3 tools/spec-review/:*)",
+      "Bash(git status)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git switch:*)",
+      "Bash(docker compose -f infra/docker-compose.yml:*)",
+      "Bash(psql:*)"
+    ],
+    "deny": [
+      "Read(./.env)", "Read(./.env.*)",
+      "Edit(./spec/original/**)",
+      "Edit(./packages/db/src/schema.ts)", "Edit(./packages/contracts/src/openapi.ts)",
+      "Bash(git push --force:*)", "Bash(rm -rf:*)"
+    ]
+  }
+}

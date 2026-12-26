@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "anthropic.claude-code",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "ckolkman.vscode-postgres",
+    "42crunch.vscode-openapi",
+    "vitest.explorer",
+    "ms-azuretools.vscode-docker",
+    "editorconfig.editorconfig",
+    "ms-python.python"
+  ]
+}

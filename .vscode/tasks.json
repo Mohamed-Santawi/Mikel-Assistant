@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "infra: up", "type": "shell", "command": "pnpm infra:up" },
+    { "label": "db: migrate + test", "type": "shell", "command": "pnpm db:migrate && pnpm db:test", "problemMatcher": [] },
+    { "label": "db: regenerate types", "type": "shell", "command": "pnpm db:types" },
+    { "label": "build + test", "type": "shell", "command": "pnpm build && pnpm test", "group": { "kind": "build", "isDefault": true } }
+  ]
+}
