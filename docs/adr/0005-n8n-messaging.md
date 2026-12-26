@@ -1,6 +1,6 @@
 # ADR 0005 — WhatsApp, email and supplier RFQs through n8n, governed by M35
 
-**Status:** proposed (needs client approval, gap G-05) · **Date:** 2026-12-26
+**Status:** accepted and built (client confirmation pending, gap G-05) · **Date:** 2026-12-26
 
 The FRDs have no module for inbound customer messages or for sending RFQs to suppliers and agents, yet the business needs
 both. Decision: build them as n8n workflows that use the ERP API as their only data source.

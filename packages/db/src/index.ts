@@ -1,5 +1,8 @@
 import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
-import { Pool } from 'pg';
+import pg, { Pool } from 'pg';
+
+// DATE columns stay 'YYYY-MM-DD' strings: converting them to JS Date shifts the day in non-UTC time zones.
+pg.types.setTypeParser(1082, (v: string) => v);
 import type { DB } from './schema';
 
 export type { DB } from './schema';

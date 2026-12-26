@@ -9,7 +9,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "migrate": "node scripts/migrate.mjs",
     "test:sql": "node scripts/db-test.mjs",
-    "gen": "kysely-codegen --env-file ../../.env --url \"env(DATABASE_URL_OWNER)\" --dialect postgres --include-pattern '(core|m*).*' --exclude-pattern '*.(outbox|inbox)' --out-file src/schema.ts"
+    "gen": "kysely-codegen --env-file ../../.env --url \"env(DATABASE_URL_OWNER)\" --dialect postgres --include-pattern '(core|m*).*' --exclude-pattern '*.(outbox|inbox)' --out-file src/schema.ts",
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
     "kysely": "^0.28.0",
@@ -19,5 +20,9 @@
     "@types/pg": "^8.11.0",
     "kysely-codegen": "^0.18.0",
     "typescript": "^5.8.0"
-  }
+  },
+  "files": [
+    "dist",
+    "scripts"
+  ]
 }

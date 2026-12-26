@@ -2,7 +2,9 @@
   "name": "early-arrive-erp",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -16,7 +18,9 @@
     "contracts:fix": "python3 tools/spec-review/build_fixes.py > db/migrations/0002_frd_review_fixes.sql && python3 tools/spec-review/fix_contracts.py",
     "contracts:types": "pnpm --filter @ea/contracts gen",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
-    "infra:down": "docker compose -f infra/docker-compose.yml down"
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "db:seed": "pnpm --filter @ea/db seed",
+    "relay": "pnpm --filter @ea/api relay"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

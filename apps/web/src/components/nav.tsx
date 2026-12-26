@@ -1,0 +1,16 @@
+import Link from 'next/link';
+
+const ITEMS: [string, string][] = [
+  ['/', 'الرئيسية'], ['/inbox', 'صندوق الرسائل'], ['/tasks', 'المهام'], ['/rfqs', 'طلبات عروض الأسعار'], ['/shipments', 'الشحنات الجوية'],
+  ['/customers', 'العملاء'], ['/suppliers', 'الموردين والوكلاء'], ['/settings', 'فرق العمل والتنبيهات'], ['/simulator', 'تجربة رسالة واتساب'],
+];
+
+export function Nav() {
+  return (
+    <nav className="flex flex-col gap-1">
+      {ITEMS.map(([href, label]) => (
+        <Link key={href} href={href} className="rounded-lg px-3 py-2 text-sm text-sand/90 transition hover:bg-white/10 hover:text-white">{label}</Link>
+      ))}
+    </nav>
+  );
+}

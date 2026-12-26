@@ -7,7 +7,8 @@
     "dev": "nest start --watch --exec \"node --env-file-if-exists=../../.env\"",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "relay": "node --env-file-if-exists=../../.env dist/worker/relay.js"
   },
   "dependencies": {
     "@ea/db": "workspace:*",
@@ -19,12 +20,14 @@
     "jose": "^6.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0",
-    "zod": "^3.24.0"
+    "zod": "^3.24.0",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.24",
     "@types/node": "^22.0.0",
     "typescript": "^5.8.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "@types/pg": "^8.11.0"
   }
 }

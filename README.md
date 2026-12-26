@@ -12,10 +12,13 @@ pnpm install
 cp .env.example .env
 pnpm infra:up            # Postgres, Redis, Keycloak, MinIO, n8n, Mailpit
 pnpm db:migrate          # baseline + review fixes + security
-pnpm db:test             # must print "RLS and key tests passed"
+pnpm db:test             # must print "passed" twice
+pnpm db:seed             # demo data
 pnpm build && pnpm test
 pnpm --filter @ea/api dev    # http://localhost:3000/health
-pnpm --filter @ea/web dev    # http://localhost:3001
+pnpm relay                   # second terminal: events → n8n
+pnpm --filter @ea/web dev    # http://localhost:3001  (Arabic UI, demo mode)
+node tools/demo/simulate.mjs # WhatsApp/email conversations end to end
 ```
 
 Try the reference endpoint (dev bypass, no Keycloak needed). First create a tenant and company (as owner):
@@ -40,7 +43,12 @@ curl "localhost:3000/v1/m23/customers" $H
 | `spec/original/` | Client's package, untouched · `spec/fixed/` corrected contracts |
 | `db/migrations/` | `0001` = client's DDL as delivered, `0002` = review fixes, `0003` = security |
 
+## WhatsApp and email automation
+
+Built first, as the client asked: see `docs/automation.md` and `n8n/README.md`. Without connecting WhatsApp, use the web
+app's simulator page (تجربة رسالة واتساب) to show the client how messages are answered and routed.
+
 ## Status
 
-Milestone 0 (foundation) done: schema fixed and tested, API skeleton with tenant isolation, outbox and idempotency, M23
+Milestones 0 (foundation) and A (automation) done: schema fixed and tested, API skeleton with tenant isolation, outbox and idempotency, M23
 customers as the reference module, web shell with brand. Next: milestone 1 (platform) in `docs/roadmap.md`.

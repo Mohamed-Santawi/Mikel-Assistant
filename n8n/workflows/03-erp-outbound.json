@@ -1,0 +1,351 @@
+{
+  "name": "EA 03 · ERP staff reply → WhatsApp / email",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ea-outbound",
+        "options": {}
+      },
+      "id": "6a878302-905d-5126-8981-202ba332296e",
+      "name": "ERP event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "65eebff1-1f15-5b2a-8b0c-35395480c87a"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these values once per environment.\nreturn [{ json: {\n  erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n\n  waGraphVersion: 'v21.0',\n  waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',\n  waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings\n  relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay\n  fromEmail: 'Early Arrive <ops@early-arrive.example>',\n  appUrl: 'http://localhost:3001',      // web app, for links in staff alerts\n} }];"
+      },
+      "id": "43fe7991-e0fe-5f1e-8012-97a87416cecc",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rejects events that were not signed by the ERP relay (HMAC-SHA256 over \"<timestamp>.<body>\", 5-minute window).\n// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto in the n8n environment.\nconst crypto = require('crypto');\nconst cfg = $('Config').first().json;\nconst req = $('ERP event').first().json;\nconst ts = req.headers['x-ea-timestamp'];\nconst sig = (req.headers['x-ea-signature'] || '').replace('sha256=', '');\nconst body = JSON.stringify(req.body);\nconst expected = crypto.createHmac('sha256', cfg.relaySecret).update(`${ts}.${body}`).digest('hex');\nif (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new Error('Stale or missing timestamp');\nif (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) throw new Error('Bad signature');\nreturn [{ json: req.body }];"
+      },
+      "id": "2bfd781f-ced5-5a6a-a5db-8d7449264a18",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "f4a3d728-af3a-51c7-bf8b-292d9ebea6e7",
+              "leftValue": "={{ $json.data.channel }}",
+              "rightValue": "WHATSAPP",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a881b364-0118-5449-8621-cada23173def",
+      "name": "WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Inside the 24-hour window: free text. Outside it Meta only accepts an approved template (ea_followup_v1).\nconst d = $json.data;\nconst to = d.to.replace('+', '');\nconst payload = d.whatsapp_window_open\n  ? { messaging_product: 'whatsapp', to, type: 'text', text: { preview_url: false, body: d.text } }\n  : { messaging_product: 'whatsapp', to, type: 'template', template: { name: d.template || 'ea_followup_v1', language: { code: d.language === 'EN' ? 'en' : 'ar' },\n      components: [{ type: 'body', parameters: [{ type: 'text', text: d.text.replace(/\\s*\\n\\s*/g, ' ').slice(0, 1000) }] }] } };\nreturn [{ json: { message_id: d.message_id, payload } }];"
+      },
+      "id": "0017b1e4-f2e1-5a6b-91d4-3866b7103500",
+      "name": "Build WhatsApp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.waGraphVersion }}/{{ $('Config').first().json.waPhoneNumberId }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "94e6aa08-44e7-521e-8649-a65ae51a5136",
+      "name": "Send WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-whatsapp-token",
+          "name": "WhatsApp Cloud API token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const id = $('Build WhatsApp').first().json.message_id;\nconst wamid = $json.messages && $json.messages[0] && $json.messages[0].id;\nreturn [{ json: { message_id: id, body: wamid ? { status: 'SENT', external_message_id: wamid } : { status: 'FAILED', error: JSON.stringify($json.error || $json).slice(0, 400) } } }];"
+      },
+      "id": "6e113885-8eb6-5c58-93db-9743b45c3999",
+      "name": "WhatsApp result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $json.data;\nreturn [{ json: { message_id: d.message_id, to: d.to, subject: d.subject || 'Early Arrive', text: d.text } }];"
+      },
+      "id": "8e060ed3-2034-5a14-bde0-5ccc5cd7475b",
+      "name": "Build email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Config').first().json.fromEmail }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0bf2e3f7-318d-5660-b7df-98a432299df4",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "ea-smtp",
+          "name": "EA mailbox SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const id = $('Build email').first().json.message_id;\nreturn [{ json: { message_id: id, body: $json.messageId ? { status: 'SENT', external_message_id: $json.messageId } : { status: 'FAILED', error: JSON.stringify($json.error || $json).slice(0, 400) } } }];"
+      },
+      "id": "42ccef45-5a54-506e-a7ab-8fb642c44f85",
+      "name": "Email result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.erpUrl }}/v1/automation/messages/{{ $json.message_id }}/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "534e5273-642a-5131-bbae-8cc53dff43ff",
+      "name": "ERP: delivery status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-erp-api-key",
+          "name": "EA ERP API key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "ERP event": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Build WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp result": {
+      "main": [
+        [
+          {
+            "node": "ERP: delivery status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build email": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Email result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email result": {
+      "main": [
+        [
+          {
+            "node": "ERP: delivery status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "early-arrive"
+    },
+    {
+      "name": "outbound"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

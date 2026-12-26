@@ -1,0 +1,258 @@
+{
+  "name": "EA 02 · Email inbound → ERP → reply",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "format": "resolved",
+        "options": {}
+      },
+      "id": "db8b6883-8f4e-541d-be46-59fa32d511aa",
+      "name": "New email (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "ea-imap",
+          "name": "EA mailbox IMAP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these values once per environment.\nreturn [{ json: {\n  erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n\n  waGraphVersion: 'v21.0',\n  waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',\n  waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings\n  relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay\n  fromEmail: 'Early Arrive <ops@early-arrive.example>',\n  appUrl: 'http://localhost:3001',      // web app, for links in staff alerts\n} }];"
+      },
+      "id": "0f6c900f-dfa8-5f79-87a1-d864134edc7f",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Skips bounces and auto-replies (no reply loops) and removes the quoted thread below the new text.\nconst out = [];\nfor (const item of $('New email (IMAP)').all()) {\n  const e = item.json;\n  const from = (e.from && e.from.value && e.from.value[0]) || {};\n  const address = (from.address || e.from || '').toString().toLowerCase();\n  const headers = e.headers || {};\n  const auto = String(headers['auto-submitted'] || headers['x-autoreply'] || '').toLowerCase();\n  if (!address || /no-?reply|mailer-daemon|postmaster/.test(address) || (auto && auto !== 'no')) continue;\n  let text = e.text || e.textPlain || (e.html || '').replace(/<[^>]+>/g, ' ') || '';\n  text = text.split(/\\n(?:On .+ wrote:|-----Original Message-----|From: .+|من: .+|في .+ كتب:)/)[0]\n             .split('\\n').filter(l => !l.startsWith('>')).join('\\n').trim();\n  if (!text) continue;\n  out.push({ json: { inbound: { channel: 'EMAIL', from: address, from_name: from.name, subject: (e.subject || '').slice(0, 300),\n    text: text.slice(0, 20000), external_message_id: e.messageId || `${address}-${e.date}`, received_at: e.date,\n    attachments: (e.attachments || []).map(a => ({ name: a.filename, mime: a.contentType })) } } });\n}\nreturn out;"
+      },
+      "id": "4eac0419-6393-5c55-be1e-e99abe247ab9",
+      "name": "Parse email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.erpUrl }}/v1/automation/inbound",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.inbound) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a342e0d4-dd2b-5722-bb5d-79af2571453e",
+      "name": "ERP: handle message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-erp-api-key",
+          "name": "EA ERP API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.reply).map(i => ({ json: {\n  erp: i.json, to: i.json.reply.to, subject: i.json.reply.subject || 'Early Arrive', text: i.json.reply.text } }));"
+      },
+      "id": "024f6bb4-a41f-5fe0-8dc1-61a19e113997",
+      "name": "Build email reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Config').first().json.fromEmail }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b6ac47d5-49ae-50a1-acd0-a7e15a0cae74",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "ea-smtp",
+          "name": "EA mailbox SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const built = $('Build email reply').all();\nreturn $input.all().map((r, i) => ({ json: { message_id: built[i].json.erp.reply.message_id,\n  body: r.json.messageId || (r.json.accepted && r.json.accepted.length) ? { status: 'SENT', external_message_id: r.json.messageId } : { status: 'FAILED', error: JSON.stringify(r.json.error || r.json).slice(0, 400) } } }));"
+      },
+      "id": "bed4a71f-0ea8-587a-bd3c-849ba27895c5",
+      "name": "Delivery result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.erpUrl }}/v1/automation/messages/{{ $json.message_id }}/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "42a8f8c2-ac6e-590e-957f-86011bfd2acf",
+      "name": "ERP: reply status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-erp-api-key",
+          "name": "EA ERP API key"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New email (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Parse email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse email": {
+      "main": [
+        [
+          {
+            "node": "ERP: handle message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ERP: handle message": {
+      "main": [
+        [
+          {
+            "node": "Build email reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build email reply": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Delivery result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delivery result": {
+      "main": [
+        [
+          {
+            "node": "ERP: reply status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "early-arrive"
+    },
+    {
+      "name": "email"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

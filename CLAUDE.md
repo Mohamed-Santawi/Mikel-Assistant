@@ -8,7 +8,12 @@ An ERP for **Early Arrive**, a Saudi logistics company (air, ocean and road frei
 finance) with operations in Saudi Arabia and Egypt. The client wrote 45 FRDs; the developer package generated from them is in
 `spec/original/` (read-only). It was reviewed and corrected: see `docs/FRD-REVIEW.md` before changing any table or contract.
 
-Scope now: **phases 0 and 1**, 16 modules (M01, M02, M03, M06, M07, M19, M20, M21, M22, M23, M24, M25, M27, M30, M31, M35).
+Scope now: **phases 0 and 1**, 16 modules (M01, M02, M03, M06, M07, M19, M20, M21, M22, M23, M24, M25, M27, M30, M31, M35),
+plus the **WhatsApp / email automation** the client asked for first (`docs/automation.md`, n8n in `n8n/`).
+
+Built so far (see `docs/roadmap.md`): core (me, branches), M31 queues and tasks, M23 customers and contacts, M25 suppliers
+and contacts, M24 RFQs and offers, M27 queries, M01 air jobs with the FRD state machine, read models for M02/M03/M20,
+M35 conversations and the automation engine, dashboard, outbox relay, web app (12 screens).
 
 ## Talking to the user
 
@@ -25,6 +30,9 @@ apps/api            NestJS 11 + Fastify. One Nest module per FRD module: src/mod
 apps/web            Next.js 15 (App Router), Arabic RTL first, Tailwind 4 with brand tokens
 packages/db         Kysely client, withTenant(), migrate and SQL test runner; src/schema.ts is GENERATED
 packages/contracts  Types generated from spec/fixed/openapi.json; src/openapi.ts is GENERATED
+apps/api/src/worker Outbox relay (ea_relay) → signed webhooks to n8n
+apps/api/src/generated  State machines generated from the FRD (x-transitions); do not edit
+n8n/workflows       Five importable n8n workflows; built by tools/n8n/build_workflows.py
 db/migrations       Plain SQL, applied in order, never edited after being applied
 db/tests            SQL tests (each runs in a transaction and rolls back)
 spec/original       Client's FRD package v0.1, untouched
@@ -41,7 +49,11 @@ pnpm install
 pnpm infra:up                 # or: pnpm db:up for Postgres only
 cp .env.example .env
 pnpm db:migrate               # applies db/migrations as owner, sets dev passwords for ea_app / ea_relay
-pnpm db:test                  # RLS and key tests — run after every migration
+pnpm db:test                  # RLS, keys and security invariants — run after every migration
+pnpm db:seed                  # demo company, staff, queues, customers, suppliers, shipments, invoices
+pnpm relay                    # outbox relay → n8n webhooks (EVENT_WEBHOOKS)
+node tools/demo/simulate.mjs  # 10 scripted WhatsApp/email conversations against the running API
+node tools/n8n/test_workflows.mjs   # runs the n8n Code nodes against the API (24 checks)
 pnpm db:types                 # regenerate packages/db/src/schema.ts from the live database
 pnpm contracts:types          # regenerate packages/contracts/src/openapi.ts
 pnpm build && pnpm test
@@ -85,6 +97,10 @@ Reference implementation: `apps/api/src/modules/m23-sales/customers/`.
 7. Update `spec/fixed/openapi.json` only through `tools/spec-review/fix_contracts.py` or a reviewed hand edit, then
    `pnpm contracts:types`.
 
+Platform helpers to use (never re-implement): `withTenant` (`@ea/db`), `writeEvent` (outbox), `audit`, `nextNumber` and
+`claimIdempotencyKey` (`platform/db/numbering.ts`), `assertTransition` + generated machines, `parse` (zod → bilingual 422),
+`TasksService.createTx` (task + assignee + staff alert), `core.secure_table()` in SQL for every new table.
+
 Slash commands in `.claude/commands/`: `/new-module`, `/new-migration`, `/add-endpoint`, `/review-frd`, `/check-rls`.
 
 ## Before you say "done"
@@ -100,5 +116,6 @@ Slash commands in `.claude/commands/`: `/new-module`, `/new-migration`, `/add-en
 - `docs/architecture.md` — system design, tenancy, events, integrations.
 - `docs/conventions.md` — naming, errors, API style, numbering.
 - `docs/roadmap.md` — build order and milestones.
+- `docs/automation.md` — WhatsApp/email flow, decisions, routing, events; `n8n/README.md` — n8n setup and Meta templates.
 - `docs/adr/` — decisions and why.
 - `docs/brand/README.md` — colours and UI rules.

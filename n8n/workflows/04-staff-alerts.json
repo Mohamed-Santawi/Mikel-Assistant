@@ -1,0 +1,229 @@
+{
+  "name": "EA 04 · New task → alert the employee",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ea-staff-alert",
+        "options": {}
+      },
+      "id": "42751c4a-c50c-57fe-9746-f038a9a6917d",
+      "name": "ERP event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "311691bc-663c-5a40-87a7-1e85b1f6a4d1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these values once per environment.\nreturn [{ json: {\n  erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n\n  waGraphVersion: 'v21.0',\n  waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',\n  waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings\n  relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay\n  fromEmail: 'Early Arrive <ops@early-arrive.example>',\n  appUrl: 'http://localhost:3001',      // web app, for links in staff alerts\n} }];"
+      },
+      "id": "894c7be0-b271-56be-870b-5eec805918e6",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rejects events that were not signed by the ERP relay (HMAC-SHA256 over \"<timestamp>.<body>\", 5-minute window).\n// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto in the n8n environment.\nconst crypto = require('crypto');\nconst cfg = $('Config').first().json;\nconst req = $('ERP event').first().json;\nconst ts = req.headers['x-ea-timestamp'];\nconst sig = (req.headers['x-ea-signature'] || '').replace('sha256=', '');\nconst body = JSON.stringify(req.body);\nconst expected = crypto.createHmac('sha256', cfg.relaySecret).update(`${ts}.${body}`).digest('hex');\nif (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new Error('Stale or missing timestamp');\nif (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) throw new Error('Bad signature');\nreturn [{ json: req.body }];"
+      },
+      "id": "7e15e1c7-558d-547b-80d8-3a1e0cc91470",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// WhatsApp template ea_staff_task_v1: \"مرحباً {{1}}، {{2}} — افتح المهمة: {{3}}\"\nconst d = $json.data;\nconst link = `${$('Config').first().json.appUrl}/tasks?task=${d.task_id}`;\nconst text = d.alert_text.replace(/\\s*\\n\\s*/g, ' ').slice(0, 900);\nconst out = [];\nfor (const p of d.notify || []) {\n  if (p.mobile) out.push({ json: { channel: 'WHATSAPP', payload: { messaging_product: 'whatsapp', to: p.mobile.replace('+', ''), type: 'template',\n    template: { name: 'ea_staff_task_v1', language: { code: 'ar' }, components: [{ type: 'body', parameters: [\n      { type: 'text', text: p.name }, { type: 'text', text }, { type: 'text', text: link }] }] } } } });\n  if (p.email) out.push({ json: { channel: 'EMAIL', to: p.email, subject: `مهمة جديدة: ${d.title}`, text: `مرحباً ${p.name}،\\n\\n${d.alert_text}\\n\\nافتح المهمة: ${link}` } });\n}\nreturn out;"
+      },
+      "id": "757c01fe-4f78-58b7-b954-265e9bba3bba",
+      "name": "One item per person and channel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c5639ea2-b3cd-5b60-8015-7e8887f710fa",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "WHATSAPP",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "10e6e621-a9ea-572c-9731-db4263f02326",
+      "name": "WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.waGraphVersion }}/{{ $('Config').first().json.waPhoneNumberId }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "3215c760-824f-56b0-a9d7-3f77e40ee72b",
+      "name": "Send WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-whatsapp-token",
+          "name": "WhatsApp Cloud API token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Config').first().json.fromEmail }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "016d72fe-017f-5b34-92d8-1f079a416e47",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "ea-smtp",
+          "name": "EA mailbox SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "ERP event": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "One item per person and channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per person and channel": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "early-arrive"
+    },
+    {
+      "name": "staff"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

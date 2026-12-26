@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: early_arrive
     ports: ["5432:5432"]
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./postgres-init:/docker-entrypoint-initdb.d:ro"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 10 }
 
   redis:
@@ -29,16 +29,45 @@ services:
     ports: ["9000:9000", "9001:9001"]
     volumes: ["miniodata:/data"]
 
-  n8n:                 # WhatsApp / email automation, reached through M35 connectors and webhooks
-    image: n8nio/n8n
+  n8n:                 # WhatsApp / email channel adapter (n8n/README.md). Imports n8n/workflows on first start.
+    image: n8nio/n8n:1.80.0
     ports: ["5678:5678"]
     environment:
       GENERIC_TIMEZONE: Asia/Riyadh
       N8N_SECURE_COOKIE: "false"
-    volumes: ["n8ndata:/home/node/.n8n"]
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto      # signature check of ERP events
+      WEBHOOK_URL: ${N8N_PUBLIC_URL:-http://localhost:5678/}   # public HTTPS URL in production (Meta must reach it)
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: postgres
+      DB_POSTGRESDB_PASSWORD: postgres
+    depends_on: { postgres: { condition: service_healthy } }
+    volumes: ["n8ndata:/home/node/.n8n", "../n8n/workflows:/workflows:ro"]
 
   mailpit:             # catches outgoing email in development
     image: axllent/mailpit
     ports: ["8025:8025", "1025:1025"]
+
+  # --- application (profile "app": docker compose --profile app up). Images not built in CI yet.
+  api:
+    profiles: ["app"]
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    env_file: ../.env
+    environment: { DATABASE_URL: "postgres://ea_app:ea_app_dev@postgres:5432/early_arrive", PORT: "3000" }
+    ports: ["3000:3000"]
+    depends_on: { postgres: { condition: service_healthy } }
+  relay:
+    profiles: ["app"]
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    command: ["node", "dist/worker/relay.js"]
+    env_file: ../.env
+    environment: { DATABASE_URL_RELAY: "postgres://ea_relay:ea_relay_dev@postgres:5432/early_arrive" }
+    depends_on: { postgres: { condition: service_healthy } }
+  web:
+    profiles: ["app"]
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    environment: { EA_API_URL: "http://api:3000" }
+    ports: ["3001:3001"]
 
 volumes: { pgdata: {}, miniodata: {}, n8ndata: {} }

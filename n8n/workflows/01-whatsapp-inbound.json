@@ -1,0 +1,424 @@
+{
+  "name": "EA 01 · WhatsApp inbound → ERP → reply",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "ea-whatsapp",
+        "options": {},
+        "responseMode": "responseNode"
+      },
+      "id": "23959707-80d3-5981-bcf9-648928769cab",
+      "name": "WhatsApp verify (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "d9c5d55a-7030-5f60-89aa-7b13793cf3be"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these values once per environment.\nreturn [{ json: {\n  erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n\n  waGraphVersion: 'v21.0',\n  waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',\n  waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings\n  relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay\n  fromEmail: 'Early Arrive <ops@early-arrive.example>',\n  appUrl: 'http://localhost:3001',      // web app, for links in staff alerts\n} }];"
+      },
+      "id": "24d2aa4f-5658-586f-8dd9-464b64f9046c",
+      "name": "Config (verify)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $('WhatsApp verify (GET)').first().json.query || {};\nconst ok = q['hub.mode'] === 'subscribe' && q['hub.verify_token'] === $('Config (verify)').first().json.waVerifyToken;\nreturn [{ json: { reply: ok ? q['hub.challenge'] : 'forbidden' } }];"
+      },
+      "id": "7876910b-1fc4-5291-b8f0-4e491b1f0c53",
+      "name": "Check verify token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.reply }}",
+        "options": {}
+      },
+      "id": "6d354e85-dd55-5f8c-886d-437f2af12fa8",
+      "name": "Respond challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ea-whatsapp",
+        "options": {}
+      },
+      "id": "9f3676d4-1f83-571a-97a9-c4aa1bcf54b6",
+      "name": "WhatsApp message (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        260
+      ],
+      "webhookId": "4623be56-7385-5b6f-8745-99e5a86f9825"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these values once per environment.\nreturn [{ json: {\n  erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n\n  waGraphVersion: 'v21.0',\n  waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',\n  waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings\n  relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay\n  fromEmail: 'Early Arrive <ops@early-arrive.example>',\n  appUrl: 'http://localhost:3001',      // web app, for links in staff alerts\n} }];"
+      },
+      "id": "def0340b-7c93-5bf9-aee4-8b9e15c42fdf",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Meta sends messages and delivery receipts to the same webhook. One item per message or receipt.\nconst out = [];\nconst body = $('WhatsApp message (POST)').first().json.body || {};\nfor (const entry of body.entry || []) for (const ch of entry.changes || []) {\n  const v = ch.value || {};\n  const names = Object.fromEntries((v.contacts || []).map(c => [c.wa_id, c.profile && c.profile.name]));\n  for (const m of v.messages || []) {\n    let text = (m.text && m.text.body) || (m.button && m.button.text) || (m.interactive && ((m.interactive.button_reply || {}).title || (m.interactive.list_reply || {}).title))\n      || (m.image && m.image.caption) || (m.document && m.document.caption) || (m.video && m.video.caption) || '';\n    const attachments = [];\n    for (const k of ['image', 'document', 'audio', 'video']) if (m[k]) attachments.push({ name: m[k].filename || k, mime: m[k].mime_type, url: 'meta-media:' + m[k].id });\n    if (m.location) text = text || `[location ${m.location.latitude},${m.location.longitude}]`;\n    if (!text && attachments.length) text = '[' + attachments.map(a => a.name).join(', ') + ']';\n    if (!text) continue;\n    out.push({ json: { kind: 'message', inbound: { channel: 'WHATSAPP', from: m.from, from_name: names[m.from], text, external_message_id: m.id,\n      received_at: new Date(Number(m.timestamp) * 1000).toISOString(), attachments } } });\n  }\n  const map = { delivered: 'DELIVERED', read: 'READ', failed: 'FAILED' };\n  for (const s of v.statuses || []) if (map[s.status])\n    out.push({ json: { kind: 'status', wamid: s.id, status: map[s.status], error: s.errors && s.errors[0] ? s.errors[0].title : undefined } });\n}\nreturn out;"
+      },
+      "id": "f73efe99-8734-5a29-80ed-31922fc7a03d",
+      "name": "Parse Meta payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ac37bfbe-6d91-5a90-99b1-a8af2466d15e",
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "message",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f1c8be94-b698-533a-ab77-6db72982e748",
+      "name": "Is a message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.erpUrl }}/v1/automation/inbound",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.inbound) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "ec408cd4-4d74-5e7b-96c2-d14ce1eed787",
+      "name": "ERP: handle message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-erp-api-key",
+          "name": "EA ERP API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.reply).map(i => ({ json: {\n  erp: i.json,\n  payload: { messaging_product: 'whatsapp', recipient_type: 'individual', to: i.json.reply.to.replace('+', ''), type: 'text',\n             text: { preview_url: false, body: i.json.reply.text } },\n} }));"
+      },
+      "id": "2dea4b2d-fc86-533b-a5e7-a0fe1ed5ab55",
+      "name": "Build WhatsApp reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Config').first().json.waGraphVersion }}/{{ $('Config').first().json.waPhoneNumberId }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "52a178f6-2bfe-5d95-ac4f-4a3833aa2927",
+      "name": "Send WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-whatsapp-token",
+          "name": "WhatsApp Cloud API token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const built = $('Build WhatsApp reply').all();\nreturn $input.all().map((r, i) => {\n  const wamid = r.json.messages && r.json.messages[0] && r.json.messages[0].id;\n  return { json: { message_id: built[i].json.erp.reply.message_id,\n    body: wamid ? { status: 'SENT', external_message_id: wamid } : { status: 'FAILED', error: JSON.stringify(r.json.error || r.json).slice(0, 400) } } };\n});"
+      },
+      "id": "0e2a9521-d981-5923-8032-73429bba85c9",
+      "name": "Delivery result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.erpUrl }}/v1/automation/messages/{{ $json.message_id }}/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "bc9d4851-c8f1-549e-a7a1-1e91bf0765b0",
+      "name": "ERP: reply status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-erp-api-key",
+          "name": "EA ERP API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.erpUrl }}/v1/automation/messages/by-external/{{ encodeURIComponent($json.wamid) }}/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: $json.status, error: $json.error }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "dcc6a786-e849-5de7-a032-fdf43a663eff",
+      "name": "ERP: delivery receipt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        380
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ea-erp-api-key",
+          "name": "EA ERP API key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "WhatsApp verify (GET)": {
+      "main": [
+        [
+          {
+            "node": "Config (verify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (verify)": {
+      "main": [
+        [
+          {
+            "node": "Check verify token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check verify token": {
+      "main": [
+        [
+          {
+            "node": "Respond challenge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp message (POST)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Parse Meta payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Meta payload": {
+      "main": [
+        [
+          {
+            "node": "Is a message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a message?": {
+      "main": [
+        [
+          {
+            "node": "ERP: handle message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ERP: delivery receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ERP: handle message": {
+      "main": [
+        [
+          {
+            "node": "Build WhatsApp reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build WhatsApp reply": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Delivery result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delivery result": {
+      "main": [
+        [
+          {
+            "node": "ERP: reply status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "early-arrive"
+    },
+    {
+      "name": "whatsapp"
+    }
+  ],
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

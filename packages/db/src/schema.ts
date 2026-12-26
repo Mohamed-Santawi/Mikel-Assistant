@@ -4714,7 +4714,7 @@ export interface M23Contacts {
   /**
    * —
    */
-  email: string;
+  email: string | null;
   /**
    * —
    */
@@ -4722,7 +4722,7 @@ export interface M23Contacts {
   /**
    * —
    */
-  mobile: string;
+  mobile: string | null;
   /**
    * —
    */
@@ -4730,7 +4730,7 @@ export interface M23Contacts {
   /**
    * —
    */
-  role: string;
+  role: string | null;
   row_version: Generated<number>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -5006,26 +5006,80 @@ export interface M24RateImports {
   valid: number;
 }
 
+export interface M24SpotRecipients {
+  address: string;
+  branch_id: string | null;
+  channel: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  language: Generated<string>;
+  recipient_id: Generated<string>;
+  reminded_at: Timestamp | null;
+  row_version: Generated<number>;
+  sent_at: Timestamp | null;
+  spot_id: string;
+  status: Generated<string>;
+  supplier_contact_id: string;
+  /**
+   * M25 supplier; checked through M25, not a cross-schema foreign key.
+   */
+  supplier_id: string;
+  supplier_name: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface M24SpotRequests {
   answer_rate_id: string | null;
   branch_id: string | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
+  customer_id: string | null;
+  destination: string | null;
   due_at: Timestamp;
   lane: string;
-  quotation_id: string;
-  requested_at: Timestamp;
+  mode: string | null;
+  notes: string | null;
+  origin: string | null;
+  quotation_id: string | null;
+  requested_at: Generated<Timestamp>;
+  rfq_no: string | null;
   row_version: Generated<number>;
+  selected_response_id: string | null;
   shipment: Json;
   spot_id: Generated<string>;
   /**
    * REQUESTED | ANSWERED | LAPSED | PROMOTED
    */
-  status: string;
+  status: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   validity_hours: number;
+}
+
+export interface M24SpotResponses {
+  amount: Numeric | null;
+  branch_id: string | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string | null;
+  parse_confidence: Numeric | null;
+  parsed_by: Generated<string>;
+  raw_text: string;
+  received_at: Generated<Timestamp>;
+  recipient_id: string | null;
+  response_id: Generated<string>;
+  row_version: Generated<number>;
+  source_message_id: string | null;
+  spot_id: string;
+  supplier_id: string;
+  tenant_id: string;
+  transit_days: number | null;
+  updated_at: Generated<Timestamp>;
+  valid_until: Timestamp | null;
 }
 
 export interface M24SurchargeExemptions {
@@ -5214,6 +5268,27 @@ export interface M25SupplierBankAccounts {
   updated_at: Generated<Timestamp>;
   verified_at: Timestamp;
   verified_by: string;
+}
+
+export interface M25SupplierContacts {
+  active: Generated<boolean>;
+  branch_id: string | null;
+  company_id: string;
+  contact_id: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string | null;
+  language: Generated<string>;
+  mobile: string | null;
+  name: string;
+  preferred_channel: Generated<string>;
+  rfq_modes: Generated<string[]>;
+  role: string | null;
+  row_version: Generated<number>;
+  supplier_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  whatsapp_consent: Generated<boolean>;
 }
 
 export interface M25SupplierCreditNotes {
@@ -5445,21 +5520,27 @@ export interface M27CpPrivacyRequests {
 }
 
 export interface M27CpQueries {
-  assigned_to: string;
+  assigned_to: string | null;
   branch_id: string | null;
+  channel: string | null;
   company_id: string;
+  contact_id: string | null;
+  conversation_id: string | null;
   cp_query_id: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string;
+  customer_id: string | null;
   first_response_due: Timestamp;
-  linked_ref: string;
+  linked_ref: string | null;
   query_no: string;
-  reopen_until: Timestamp;
-  resolve_due: Timestamp;
+  reopen_until: Timestamp | null;
+  resolve_due: Timestamp | null;
   resolved_at: Timestamp | null;
   row_version: Generated<number>;
-  satisfaction: number;
+  satisfaction: number | null;
   status: string;
+  subject: string | null;
+  task_id: string | null;
   tenant_id: string;
   topic: string;
   updated_at: Generated<Timestamp>;
@@ -5802,6 +5883,45 @@ export interface M31WfMatrix {
   version: number;
 }
 
+export interface M31WfQueueMembers {
+  active: Generated<boolean>;
+  branch_id: string | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  display_name: string;
+  email: string | null;
+  is_lead: Generated<boolean>;
+  member_id: Generated<string>;
+  mobile: string | null;
+  notify_email: Generated<boolean>;
+  notify_whatsapp: Generated<boolean>;
+  open_tasks: Generated<number>;
+  queue_id: string;
+  row_version: Generated<number>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface M31WfQueues {
+  active: Generated<boolean>;
+  branch_id: string | null;
+  code: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  escalate_after_minutes: Generated<number>;
+  first_response_minutes: Generated<number>;
+  intents: Generated<string[]>;
+  name_ar: string;
+  name_en: string;
+  queue_id: Generated<string>;
+  row_version: Generated<number>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface M31WfRuleRuns {
   branch_id: string | null;
   company_id: string;
@@ -5842,29 +5962,31 @@ export interface M31WfTasks {
   company_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
+  details: Generated<Json>;
   due_at: Timestamp;
   /**
    * OPEN | IN_PROGRESS | WAITING | DONE | CANCELLED
    */
-  escalated: boolean;
+  escalated: Generated<boolean>;
   owner_user_id: string | null;
   /**
    * CRITICAL | HIGH | NORMAL | LOW
    */
-  priority: string;
+  priority: Generated<string>;
   queue_id: string | null;
   record_id: string;
   record_type: string;
   row_version: Generated<number>;
-  sla_paused_minutes: number;
+  sla_paused_minutes: Generated<number>;
   source_module: string;
   /**
    * OPEN | IN_PROGRESS | WAITING | DONE | CANCELLED
    */
-  status: string;
+  status: Generated<string>;
   task_id: Generated<string>;
   task_type: string;
   tenant_id: string;
+  title: string | null;
   updated_at: Generated<Timestamp>;
 }
 
@@ -6078,6 +6200,55 @@ export interface M35ApiTransferBasis {
   updated_at: Generated<Timestamp>;
 }
 
+export interface M35ConversationMessages {
+  attachments: Generated<Json>;
+  body: string;
+  branch_id: string | null;
+  company_id: string;
+  conversation_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  delivery_error: string | null;
+  delivery_status: Generated<string>;
+  direction: string;
+  external_message_id: string | null;
+  intent: string | null;
+  is_auto: Generated<boolean>;
+  message_id: Generated<string>;
+  refs: Generated<Json>;
+  row_version: Generated<number>;
+  sent_by: string | null;
+  subject: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface M35Conversations {
+  assigned_queue_id: string | null;
+  assigned_user_id: string | null;
+  branch_id: string | null;
+  channel: string;
+  company_id: string;
+  contact_id: string | null;
+  conversation_id: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  customer_id: string | null;
+  display_name: string | null;
+  external_party: string;
+  language: Generated<string>;
+  last_intent: string | null;
+  last_message_at: Generated<Timestamp>;
+  party_type: Generated<string>;
+  row_version: Generated<number>;
+  status: Generated<string>;
+  subject: string | null;
+  supplier_id: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  window_expires_at: Timestamp | null;
+}
+
 export interface DB {
   "core.audit_log": CoreAuditLog;
   "core.branches": CoreBranches;
@@ -6225,7 +6396,9 @@ export interface DB {
   "m24.fuel_bands": M24FuelBands;
   "m24.rate_entries": M24RateEntries;
   "m24.rate_imports": M24RateImports;
+  "m24.spot_recipients": M24SpotRecipients;
   "m24.spot_requests": M24SpotRequests;
+  "m24.spot_responses": M24SpotResponses;
   "m24.surcharge_exemptions": M24SurchargeExemptions;
   "m24.surcharges": M24Surcharges;
   "m25.invoice_matches": M25InvoiceMatches;
@@ -6234,6 +6407,7 @@ export interface DB {
   "m25.receipts": M25Receipts;
   "m25.requisitions": M25Requisitions;
   "m25.supplier_bank_accounts": M25SupplierBankAccounts;
+  "m25.supplier_contacts": M25SupplierContacts;
   "m25.supplier_credit_notes": M25SupplierCreditNotes;
   "m25.supplier_invoices": M25SupplierInvoices;
   "m25.supplier_quotes": M25SupplierQuotes;
@@ -6260,6 +6434,8 @@ export interface DB {
   "m31.wf_decisions": M31WfDecisions;
   "m31.wf_delegations": M31WfDelegations;
   "m31.wf_matrix": M31WfMatrix;
+  "m31.wf_queue_members": M31WfQueueMembers;
+  "m31.wf_queues": M31WfQueues;
   "m31.wf_rule_runs": M31WfRuleRuns;
   "m31.wf_rules": M31WfRules;
   "m31.wf_tasks": M31WfTasks;
@@ -6272,4 +6448,6 @@ export interface DB {
   "m35.api_messages": M35ApiMessages;
   "m35.api_secrets": M35ApiSecrets;
   "m35.api_transfer_basis": M35ApiTransferBasis;
+  "m35.conversation_messages": M35ConversationMessages;
+  "m35.conversations": M35Conversations;
 }
