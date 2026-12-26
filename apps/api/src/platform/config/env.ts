@@ -15,7 +15,9 @@ const Env = z
   .refine((e) => !(e.NODE_ENV === 'production' && e.AUTH_DEV_BYPASS), {
     message: 'AUTH_DEV_BYPASS must be false in production',
   })
-  .refine((e) => e.AUTH_DEV_BYPASS || e.OIDC_ISSUER, { message: 'OIDC_ISSUER is required unless AUTH_DEV_BYPASS=true' });
+  .refine((e) => e.AUTH_DEV_BYPASS || e.OIDC_ISSUER, {
+    message: 'OIDC_ISSUER is required unless AUTH_DEV_BYPASS=true',
+  });
 
 export type Env = z.infer<typeof Env>;
 export const env: Env = Env.parse(process.env);

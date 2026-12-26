@@ -6,7 +6,11 @@ import { INTENT_AR, PRIORITY_AR, fmtDate } from '@/lib/labels';
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [sum, tasks, conv] = await Promise.all([api('/v1/dashboard/summary'), api('/v1/m31/tasks?mine=true'), api('/v1/m35/conversations?status=WAITING_STAFF')]);
+  const [sum, tasks, conv] = await Promise.all([
+    api('/v1/dashboard/summary'),
+    api('/v1/m31/tasks?mine=true'),
+    api('/v1/m35/conversations?status=WAITING_STAFF'),
+  ]);
   const c = sum.conversations;
   return (
     <>
@@ -27,7 +31,9 @@ export default async function Home() {
           <ul className="divide-y divide-mist/20 text-sm">
             {tasks.items.slice(0, 8).map((t: any) => (
               <li key={t.task_id} className="flex items-center justify-between py-2">
-                <Link href="/tasks" className="hover:text-orange">{t.title}</Link>
+                <Link href="/tasks" className="hover:text-orange">
+                  {t.title}
+                </Link>
                 <Badge v={t.priority} label={PRIORITY_AR[t.priority]} />
               </li>
             ))}
@@ -39,8 +45,12 @@ export default async function Home() {
           <ul className="divide-y divide-mist/20 text-sm">
             {conv.items.slice(0, 8).map((x: any) => (
               <li key={x.conversation_id} className="flex items-center justify-between py-2">
-                <Link href={`/inbox/${x.conversation_id}`} className="hover:text-orange"><bdi dir="ltr">{x.display_name ?? x.external_party}</bdi></Link>
-                <span className="text-xs text-navy-700">{INTENT_AR[x.last_intent] ?? ''} · {fmtDate(x.last_message_at)}</span>
+                <Link href={`/inbox/${x.conversation_id}`} className="hover:text-orange">
+                  <bdi dir="ltr">{x.display_name ?? x.external_party}</bdi>
+                </Link>
+                <span className="text-xs text-navy-700">
+                  {INTENT_AR[x.last_intent] ?? ''} · {fmtDate(x.last_message_at)}
+                </span>
               </li>
             ))}
             {!conv.items.length && <li className="py-2 text-navy-700">لا يوجد</li>}

@@ -12,7 +12,13 @@ export async function nextNumber(tx: Tx, series: string, width = 5, yearly = tru
 }
 
 /** Records an Idempotency-Key for this tenant; throws 409 when it was already used. */
-export async function claimIdempotencyKey(tx: Tx, schema: string, tenantId: string, key: string, what: string): Promise<boolean> {
+export async function claimIdempotencyKey(
+  tx: Tx,
+  schema: string,
+  tenantId: string,
+  key: string,
+  what: string,
+): Promise<boolean> {
   if (!/^m\d{2}$/.test(schema)) throw new Error(`bad schema ${schema}`);
   const res = await sql`INSERT INTO ${sql.table(`${schema}.inbox`)} (idempotency_key, event_name, tenant_id, consumer)
                         VALUES (${key}, ${what}, ${tenantId}, 'api') ON CONFLICT DO NOTHING`.execute(tx);

@@ -28,6 +28,8 @@ export async function writeEvent(
     data,
   };
   await sql`INSERT INTO ${sql.table(`${schema}.outbox`)} (event_id, event_name, correlation_id, envelope, tenant_id, company_id)
-            VALUES (${eventId}, ${eventName}, ${opts.correlationId ?? null}, ${JSON.stringify(envelope)}::jsonb, ${ctx.tenantId}, ${ctx.companyId})`.execute(tx);
+            VALUES (${eventId}, ${eventName}, ${opts.correlationId ?? null}, ${JSON.stringify(envelope)}::jsonb, ${ctx.tenantId}, ${ctx.companyId})`.execute(
+    tx,
+  );
   return eventId;
 }

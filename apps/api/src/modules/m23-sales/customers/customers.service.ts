@@ -6,9 +6,22 @@ import { AppError } from '../../../platform/errors/app-error';
 import type { CreateCustomer } from './customers.schema';
 
 const COLUMNS = [
-  'customer_id', 'customer_code', 'legal_name_ar', 'legal_name_en', 'country_code', 'cr_number', 'vat_number',
-  'lifecycle_status', 'payment_type', 'preferred_language', 'account_owner_id', 'party_id', 'company_id',
-  'created_at', 'updated_at', 'row_version',
+  'customer_id',
+  'customer_code',
+  'legal_name_ar',
+  'legal_name_en',
+  'country_code',
+  'cr_number',
+  'vat_number',
+  'lifecycle_status',
+  'payment_type',
+  'preferred_language',
+  'account_owner_id',
+  'party_id',
+  'company_id',
+  'created_at',
+  'updated_at',
+  'row_version',
 ] as const;
 
 @Injectable()
@@ -17,9 +30,21 @@ export class CustomersService {
 
   list(ctx: TenantContext, p: { cursor?: string; page_size: number; q?: string }) {
     return withTenant(this.db, ctx, async (tx) => {
-      let query = tx.selectFrom('m23.customers').select(COLUMNS).where('company_id', '=', ctx.companyId).orderBy('customer_id').limit(p.page_size + 1);
+      let query = tx
+        .selectFrom('m23.customers')
+        .select(COLUMNS)
+        .where('company_id', '=', ctx.companyId)
+        .orderBy('customer_id')
+        .limit(p.page_size + 1);
       if (p.cursor) query = query.where('customer_id', '>', p.cursor);
-      if (p.q) query = query.where((eb) => eb.or([eb('legal_name_en', 'ilike', `%${p.q}%`), eb('legal_name_ar', 'ilike', `%${p.q}%`), eb('customer_code', '=', p.q!)]));
+      if (p.q)
+        query = query.where((eb) =>
+          eb.or([
+            eb('legal_name_en', 'ilike', `%${p.q}%`),
+            eb('legal_name_ar', 'ilike', `%${p.q}%`),
+            eb('customer_code', '=', p.q!),
+          ]),
+        );
       const rows = await query.execute();
       const more = rows.length > p.page_size;
       const items = more ? rows.slice(0, p.page_size) : rows;
@@ -38,9 +63,20 @@ export class CustomersService {
   /** Creates a PROSPECT customer, numbers it CUST-NNNNN and emits crm.customer.changed in the same transaction. */
   create(ctx: TenantContext, body: CreateCustomer, idempotencyKey: string) {
     return withTenant(this.db, ctx, async (tx) => {
-      const seen = await sql<{ n: number }>`SELECT 1 AS n FROM m23.inbox WHERE consumer = 'api' AND idempotency_key = ${idempotencyKey}`.execute(tx);
-      if (seen.rows.length) throw new AppError(409, 'GEN-E010', 'This request was already processed.', 'تم تنفيذ هذا الطلب من قبل.', 'Idempotency-Key');
-      await sql`INSERT INTO m23.inbox (idempotency_key, event_name, tenant_id, consumer) VALUES (${idempotencyKey}, 'POST /v1/m23/customers', ${ctx.tenantId}, 'api')`.execute(tx);
+      const seen = await sql<{
+        n: number;
+      }>`SELECT 1 AS n FROM m23.inbox WHERE consumer = 'api' AND idempotency_key = ${idempotencyKey}`.execute(tx);
+      if (seen.rows.length)
+        throw new AppError(
+          409,
+          'GEN-E010',
+          'This request was already processed.',
+          'تم تنفيذ هذا الطلب من قبل.',
+          'Idempotency-Key',
+        );
+      await sql`INSERT INTO m23.inbox (idempotency_key, event_name, tenant_id, consumer) VALUES (${idempotencyKey}, 'POST /v1/m23/customers', ${ctx.tenantId}, 'api')`.execute(
+        tx,
+      );
 
       const { rows } = await sql<{ n: string }>`SELECT core.next_number('CUST', 'ALL') AS n`.execute(tx);
       const code = `CUST-${String(rows[0]!.n).padStart(5, '0')}`;
@@ -57,9 +93,17 @@ export class CustomersService {
         })
         .returning(COLUMNS)
         .executeTakeFirstOrThrow();
-      await writeEvent(tx, 'm23', ctx, 'crm.customer.changed', { customer_id: created.customer_id, change: 'CREATED' }, {
-        correlationId: created.customer_id, idempotencyKey,
-      });
+      await writeEvent(
+        tx,
+        'm23',
+        ctx,
+        'crm.customer.changed',
+        { customer_id: created.customer_id, change: 'CREATED' },
+        {
+          correlationId: created.customer_id,
+          idempotencyKey,
+        },
+      );
       return created;
     });
   }

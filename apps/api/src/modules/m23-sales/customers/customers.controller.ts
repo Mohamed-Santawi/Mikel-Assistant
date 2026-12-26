@@ -23,11 +23,24 @@ export class CustomersController {
   @Post()
   @HttpCode(201)
   create(@Tenant() ctx: TenantContext, @Body() body: unknown, @Headers('idempotency-key') key?: string) {
-    if (!key) throw new AppError(422, 'GEN-E011', 'Idempotency-Key header is required.', 'ترويسة Idempotency-Key مطلوبة.', 'Idempotency-Key');
+    if (!key)
+      throw new AppError(
+        422,
+        'GEN-E011',
+        'Idempotency-Key header is required.',
+        'ترويسة Idempotency-Key مطلوبة.',
+        'Idempotency-Key',
+      );
     const parsed = CreateCustomer.safeParse(body);
     if (!parsed.success) {
       const issue = parsed.error.issues[0]!;
-      throw new AppError(422, 'CRM-E001', `${issue.path.join('.')}: ${issue.message}`, `قيمة غير صحيحة في ${issue.path.join('.')}`, issue.path.join('.'));
+      throw new AppError(
+        422,
+        'CRM-E001',
+        `${issue.path.join('.')}: ${issue.message}`,
+        `قيمة غير صحيحة في ${issue.path.join('.')}`,
+        issue.path.join('.'),
+      );
     }
     return this.svc.create(ctx, parsed.data, key);
   }

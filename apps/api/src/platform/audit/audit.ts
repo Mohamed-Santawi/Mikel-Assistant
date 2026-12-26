@@ -6,7 +6,15 @@ export type AuditAction = 'CREATE' | 'UPDATE' | 'APPROVE' | 'OVERRIDE' | 'VOID' 
 export async function audit(
   tx: Tx,
   ctx: TenantContext,
-  a: { module: string; table: string; recordId: string; action: AuditAction; old?: unknown; new?: unknown; reason?: string },
+  a: {
+    module: string;
+    table: string;
+    recordId: string;
+    action: AuditAction;
+    old?: unknown;
+    new?: unknown;
+    reason?: string;
+  },
 ): Promise<void> {
   await sql`INSERT INTO core.audit_log (tenant_id, company_id, module, table_name, record_id, action, actor_kind, actor_id, old_values, new_values, reason)
             VALUES (${ctx.tenantId}, ${ctx.companyId}, ${a.module}, ${a.table}, ${a.recordId}, ${a.action}, ${ctx.actorKind}, ${ctx.userId},

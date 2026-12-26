@@ -30,7 +30,14 @@ export interface InboundMessage {
 }
 
 /** What the decision step returns: the reply text and, when a person must act, the query and task it opened. */
-interface Decision { text: string; routed?: boolean; query_no?: string; task_id?: string; queue_id?: string; owner?: string | null }
+interface Decision {
+  text: string;
+  routed?: boolean;
+  query_no?: string;
+  task_id?: string;
+  queue_id?: string;
+  owner?: string | null;
+}
 
 export interface InboundResult {
   action: 'REPLY' | 'ROUTED' | 'DUPLICATE';
@@ -41,17 +48,36 @@ export interface InboundResult {
   query_no?: string;
   task_id?: string;
   /** What n8n must send back now (null for duplicates). Report the result to POST /v1/automation/messages/{id}/status. */
-  reply: null | { message_id: string; channel: 'WHATSAPP' | 'EMAIL'; to: string; subject?: string; text: string; language: Lang };
+  reply: null | {
+    message_id: string;
+    channel: 'WHATSAPP' | 'EMAIL';
+    to: string;
+    subject?: string;
+    text: string;
+    language: Lang;
+  };
 }
 
 const INTENT_AR: Record<string, string> = {
-  SHIPMENT_STATUS: 'حالة شحنة', INVOICE: 'فواتير', QUOTE_REQUEST: 'طلب عرض سعر', QUOTE_STATUS: 'متابعة عرض سعر', BOOKING_REQUEST: 'طلب حجز',
-  COMPLAINT: 'شكوى', DOCUMENTS: 'مستندات', HUMAN: 'طلب التحدث مع موظف', OTHER: 'استفسار',
+  SHIPMENT_STATUS: 'حالة شحنة',
+  INVOICE: 'فواتير',
+  QUOTE_REQUEST: 'طلب عرض سعر',
+  QUOTE_STATUS: 'متابعة عرض سعر',
+  BOOKING_REQUEST: 'طلب حجز',
+  COMPLAINT: 'شكوى',
+  DOCUMENTS: 'مستندات',
+  HUMAN: 'طلب التحدث مع موظف',
+  OTHER: 'استفسار',
 };
 
 const TOPIC: Partial<Record<Intent, QueryTopic>> = {
-  SHIPMENT_STATUS: 'SHIPMENT_STATUS', INVOICE: 'INVOICE', QUOTE_REQUEST: 'QUOTE_REQUEST', QUOTE_STATUS: 'QUOTE_STATUS',
-  BOOKING_REQUEST: 'BOOKING_REQUEST', COMPLAINT: 'COMPLAINT', DOCUMENTS: 'DOCUMENTS',
+  SHIPMENT_STATUS: 'SHIPMENT_STATUS',
+  INVOICE: 'INVOICE',
+  QUOTE_REQUEST: 'QUOTE_REQUEST',
+  QUOTE_STATUS: 'QUOTE_STATUS',
+  BOOKING_REQUEST: 'BOOKING_REQUEST',
+  COMPLAINT: 'COMPLAINT',
+  DOCUMENTS: 'DOCUMENTS',
 };
 
 @Injectable()
@@ -74,9 +100,13 @@ export class InboundService {
   /** One transaction: store the message, decide, store the reply, create query/task if a person must act. */
   handle(ctx: TenantContext, m: InboundMessage): Promise<InboundResult> {
     return withTenant(this.db, ctx, async (tx) => {
-      const dup = await tx.selectFrom('m35.conversation_messages').select(['message_id', 'conversation_id'])
-        .where('external_message_id', '=', m.external_message_id).executeTakeFirst();
-      if (dup) return { action: 'DUPLICATE', conversation_id: dup.conversation_id, message_id: dup.message_id, reply: null };
+      const dup = await tx
+        .selectFrom('m35.conversation_messages')
+        .select(['message_id', 'conversation_id'])
+        .where('external_message_id', '=', m.external_message_id)
+        .executeTakeFirst();
+      if (dup)
+        return { action: 'DUPLICATE', conversation_id: dup.conversation_id, message_id: dup.message_id, reply: null };
 
       const address = normalizeAddress(m.channel, m.from);
       const customer = await this.contacts.findByAddressTx(tx, m.channel, address);
@@ -86,11 +116,24 @@ export class InboundService {
       const lang: Lang = (customer?.language as Lang) ?? (supplier?.language as Lang) ?? c.language;
 
       const conv = await this.conversationTx(tx, ctx, m, address, lang, customer, supplier);
-      const inMsg = await tx.insertInto('m35.conversation_messages').values({
-        conversation_id: conv.conversation_id, direction: 'IN', external_message_id: m.external_message_id, body: m.text, subject: m.subject ?? null,
-        attachments: JSON.stringify(m.attachments ?? []), intent: c.intent, refs: JSON.stringify(c.refs), delivery_status: 'RECEIVED',
-        tenant_id: ctx.tenantId, company_id: ctx.companyId, created_by: ctx.userId,
-      }).returningAll().executeTakeFirstOrThrow();
+      const inMsg = await tx
+        .insertInto('m35.conversation_messages')
+        .values({
+          conversation_id: conv.conversation_id,
+          direction: 'IN',
+          external_message_id: m.external_message_id,
+          body: m.text,
+          subject: m.subject ?? null,
+          attachments: JSON.stringify(m.attachments ?? []),
+          intent: c.intent,
+          refs: JSON.stringify(c.refs),
+          delivery_status: 'RECEIVED',
+          tenant_id: ctx.tenantId,
+          company_id: ctx.companyId,
+          created_by: ctx.userId,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
 
       const decision: Decision = supplier
         ? await this.fromSupplierTx(tx, ctx, lang, supplier, m, fullText, c, inMsg.message_id)
@@ -98,43 +141,123 @@ export class InboundService {
           ? await this.fromCustomerTx(tx, ctx, lang, customer, m, c, conv.conversation_id, conv.status)
           : await this.fromUnknownTx(tx, ctx, lang, m, c, conv.conversation_id);
 
-      const out = await tx.insertInto('m35.conversation_messages').values({
-        conversation_id: conv.conversation_id, direction: 'OUT', body: decision.text, subject: m.channel === 'EMAIL' ? `Re: ${m.subject ?? 'Early Arrive'}` : null,
-        is_auto: true, delivery_status: 'QUEUED', intent: c.intent, tenant_id: ctx.tenantId, company_id: ctx.companyId, created_by: ctx.userId,
-      }).returningAll().executeTakeFirstOrThrow();
+      const out = await tx
+        .insertInto('m35.conversation_messages')
+        .values({
+          conversation_id: conv.conversation_id,
+          direction: 'OUT',
+          body: decision.text,
+          subject: m.channel === 'EMAIL' ? `Re: ${m.subject ?? 'Early Arrive'}` : null,
+          is_auto: true,
+          delivery_status: 'QUEUED',
+          intent: c.intent,
+          tenant_id: ctx.tenantId,
+          company_id: ctx.companyId,
+          created_by: ctx.userId,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
 
-      await tx.updateTable('m35.conversations').set({
-        last_intent: c.intent, last_message_at: new Date(), updated_at: new Date(), status: decision.routed ? 'WAITING_STAFF' : conv.status === 'WAITING_STAFF' ? 'WAITING_STAFF' : 'OPEN',
-        assigned_queue_id: decision.queue_id ?? conv.assigned_queue_id, assigned_user_id: decision.owner ?? conv.assigned_user_id,
-        window_expires_at: m.channel === 'WHATSAPP' ? new Date(Date.now() + 24 * 3_600_000) : null,
-      }).where('conversation_id', '=', conv.conversation_id).execute();
+      await tx
+        .updateTable('m35.conversations')
+        .set({
+          last_intent: c.intent,
+          last_message_at: new Date(),
+          updated_at: new Date(),
+          status: decision.routed ? 'WAITING_STAFF' : conv.status === 'WAITING_STAFF' ? 'WAITING_STAFF' : 'OPEN',
+          assigned_queue_id: decision.queue_id ?? conv.assigned_queue_id,
+          assigned_user_id: decision.owner ?? conv.assigned_user_id,
+          window_expires_at: m.channel === 'WHATSAPP' ? new Date(Date.now() + 24 * 3_600_000) : null,
+        })
+        .where('conversation_id', '=', conv.conversation_id)
+        .execute();
 
-      await writeEvent(tx, 'm35', ctx, 'api.message.received', {
-        conversation_id: conv.conversation_id, message_id: inMsg.message_id, channel: m.channel, party_type: conv.party_type, intent: c.intent, routed: !!decision.routed,
-      }, { correlationId: conv.conversation_id, idempotencyKey: m.external_message_id });
+      await writeEvent(
+        tx,
+        'm35',
+        ctx,
+        'api.message.received',
+        {
+          conversation_id: conv.conversation_id,
+          message_id: inMsg.message_id,
+          channel: m.channel,
+          party_type: conv.party_type,
+          intent: c.intent,
+          routed: !!decision.routed,
+        },
+        { correlationId: conv.conversation_id, idempotencyKey: m.external_message_id },
+      );
 
       return {
-        action: decision.routed ? 'ROUTED' : 'REPLY', conversation_id: conv.conversation_id, message_id: inMsg.message_id, intent: c.intent,
-        party_type: conv.party_type, query_no: decision.query_no, task_id: decision.task_id,
-        reply: { message_id: out.message_id, channel: m.channel, to: address, subject: out.subject ?? undefined, text: decision.text, language: lang },
+        action: decision.routed ? 'ROUTED' : 'REPLY',
+        conversation_id: conv.conversation_id,
+        message_id: inMsg.message_id,
+        intent: c.intent,
+        party_type: conv.party_type,
+        query_no: decision.query_no,
+        task_id: decision.task_id,
+        reply: {
+          message_id: out.message_id,
+          channel: m.channel,
+          to: address,
+          subject: out.subject ?? undefined,
+          text: decision.text,
+          language: lang,
+        },
       };
     });
   }
 
-  private async conversationTx(tx: Tx, ctx: TenantContext, m: InboundMessage, address: string, lang: Lang, customer?: CustomerContactMatch, supplier?: { contact_id: string; supplier_id: string; name: string }) {
-    const open = await tx.selectFrom('m35.conversations').selectAll().where('channel', '=', m.channel).where('external_party', '=', address)
-      .where('status', '<>', 'CLOSED').orderBy('last_message_at', 'desc').forUpdate().executeTakeFirst();
+  private async conversationTx(
+    tx: Tx,
+    ctx: TenantContext,
+    m: InboundMessage,
+    address: string,
+    lang: Lang,
+    customer?: CustomerContactMatch,
+    supplier?: { contact_id: string; supplier_id: string; name: string },
+  ) {
+    const open = await tx
+      .selectFrom('m35.conversations')
+      .selectAll()
+      .where('channel', '=', m.channel)
+      .where('external_party', '=', address)
+      .where('status', '<>', 'CLOSED')
+      .orderBy('last_message_at', 'desc')
+      .forUpdate()
+      .executeTakeFirst();
     if (open) return open;
-    return tx.insertInto('m35.conversations').values({
-      channel: m.channel, external_party: address, display_name: m.from_name ?? customer?.name ?? supplier?.name ?? null,
-      party_type: customer ? 'CUSTOMER' : supplier ? 'SUPPLIER' : 'UNKNOWN', customer_id: customer?.customer_id ?? null, contact_id: customer?.contact_id ?? supplier?.contact_id ?? null,
-      supplier_id: supplier?.supplier_id ?? null, language: lang, subject: m.subject ?? null,
-      tenant_id: ctx.tenantId, company_id: ctx.companyId, created_by: ctx.userId,
-    }).returningAll().executeTakeFirstOrThrow();
+    return tx
+      .insertInto('m35.conversations')
+      .values({
+        channel: m.channel,
+        external_party: address,
+        display_name: m.from_name ?? customer?.name ?? supplier?.name ?? null,
+        party_type: customer ? 'CUSTOMER' : supplier ? 'SUPPLIER' : 'UNKNOWN',
+        customer_id: customer?.customer_id ?? null,
+        contact_id: customer?.contact_id ?? supplier?.contact_id ?? null,
+        supplier_id: supplier?.supplier_id ?? null,
+        language: lang,
+        subject: m.subject ?? null,
+        tenant_id: ctx.tenantId,
+        company_id: ctx.companyId,
+        created_by: ctx.userId,
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
   }
 
   // ---------------------------------------------------------------- customers
-  private async fromCustomerTx(tx: Tx, ctx: TenantContext, lang: Lang, who: CustomerContactMatch, m: InboundMessage, c: Classification, convId: string, convStatus: string): Promise<Decision> {
+  private async fromCustomerTx(
+    tx: Tx,
+    ctx: TenantContext,
+    lang: Lang,
+    who: CustomerContactMatch,
+    m: InboundMessage,
+    c: Classification,
+    convId: string,
+    convStatus: string,
+  ): Promise<Decision> {
     const name = who.name.split(' ')[0];
     switch (c.intent) {
       case 'GREETING':
@@ -149,18 +272,45 @@ export class InboundService {
         const missing: string[] = [];
         for (const ref of refs) {
           const hit = await this.shipmentsTx(tx, who.customer_id, ref);
-          if (hit.length) found.push(...hit); else missing.push(ref);
+          if (hit.length) found.push(...hit);
+          else missing.push(ref);
         }
         if (found.length && !missing.length) return { text: R.shipments(lang, dedupe(found)) };
-        const routed = await this.routeTx(tx, ctx, lang, 'SHIPMENT_STATUS', m, who.customer_id, who.contact_id, convId, missing[0]!, c);
-        const text = found.length ? R.shipments(lang, dedupe(found)) + '\n\n' + R.refNotFound(lang, missing.join(', '), routed.query_no, routed.minutes) : R.refNotFound(lang, missing.join(', '), routed.query_no, routed.minutes);
+        const routed = await this.routeTx(
+          tx,
+          ctx,
+          lang,
+          'SHIPMENT_STATUS',
+          m,
+          who.customer_id,
+          who.contact_id,
+          convId,
+          missing[0]!,
+          c,
+        );
+        const text = found.length
+          ? R.shipments(lang, dedupe(found)) +
+            '\n\n' +
+            R.refNotFound(lang, missing.join(', '), routed.query_no, routed.minutes)
+          : R.refNotFound(lang, missing.join(', '), routed.query_no, routed.minutes);
         return { ...routed, text };
       }
       case 'INVOICE': {
         if (c.refs.invoiceNos.length) {
           const inv = await this.invoices.findForCustomerTx(tx, who.customer_id, c.refs.invoiceNos[0]!);
           if (inv) return { text: R.invoice(lang, inv) };
-          const routed = await this.routeTx(tx, ctx, lang, 'INVOICE', m, who.customer_id, who.contact_id, convId, c.refs.invoiceNos[0]!, c);
+          const routed = await this.routeTx(
+            tx,
+            ctx,
+            lang,
+            'INVOICE',
+            m,
+            who.customer_id,
+            who.contact_id,
+            convId,
+            c.refs.invoiceNos[0]!,
+            c,
+          );
           return { ...routed, text: R.refNotFound(lang, c.refs.invoiceNos[0]!, routed.query_no, routed.minutes) };
         }
         return { text: R.openInvoices(lang, await this.invoices.openForCustomerTx(tx, who.customer_id)) };
@@ -178,7 +328,19 @@ export class InboundService {
       if (open && c.intent !== 'COMPLAINT') return { text: R.alreadyWithTeam(lang, open.query_no) };
     }
     const intent = c.intent === 'QUOTE_STATUS' ? 'QUOTE_REQUEST' : c.intent;
-    const routed = await this.routeTx(tx, ctx, lang, intent, m, who.customer_id, who.contact_id, convId, c.refs.quotationNos[0] ?? null, c, who.customer_name_ar);
+    const routed = await this.routeTx(
+      tx,
+      ctx,
+      lang,
+      intent,
+      m,
+      who.customer_id,
+      who.contact_id,
+      convId,
+      c.refs.quotationNos[0] ?? null,
+      c,
+      who.customer_name_ar,
+    );
     return { ...routed, text: R.routed(lang, intent, routed.query_no, routed.minutes) };
   }
 
@@ -191,45 +353,135 @@ export class InboundService {
   }
 
   // ---------------------------------------------------------------- unknown senders
-  private async fromUnknownTx(tx: Tx, ctx: TenantContext, lang: Lang, m: InboundMessage, c: Classification, convId: string): Promise<Decision> {
+  private async fromUnknownTx(
+    tx: Tx,
+    ctx: TenantContext,
+    lang: Lang,
+    m: InboundMessage,
+    c: Classification,
+    convId: string,
+  ): Promise<Decision> {
     const sensitive = ['SHIPMENT_STATUS', 'INVOICE', 'QUOTE_STATUS', 'DOCUMENTS'].includes(c.intent);
     const intent: Intent = sensitive ? 'HUMAN' : c.intent === 'COMPLAINT' ? 'COMPLAINT' : 'QUOTE_REQUEST';
     const open = await this.queries.openForConversationTx(tx, convId);
     if (open) return { text: R.alreadyWithTeam(lang, open.query_no) };
-    const routed = await this.routeTx(tx, ctx, lang, intent, m, null, null, convId, [...c.refs.jobNos, ...c.refs.invoiceNos][0] ?? null, c, m.from_name ?? m.from);
-    return { ...routed, text: sensitive ? R.verifyFirst(lang, routed.query_no) : R.unknownSender(lang, routed.query_no) };
+    const routed = await this.routeTx(
+      tx,
+      ctx,
+      lang,
+      intent,
+      m,
+      null,
+      null,
+      convId,
+      [...c.refs.jobNos, ...c.refs.invoiceNos][0] ?? null,
+      c,
+      m.from_name ?? m.from,
+    );
+    return {
+      ...routed,
+      text: sensitive ? R.verifyFirst(lang, routed.query_no) : R.unknownSender(lang, routed.query_no),
+    };
   }
 
   // ---------------------------------------------------------------- suppliers and agents
-  private async fromSupplierTx(tx: Tx, ctx: TenantContext, lang: Lang, s: { contact_id: string; supplier_id: string; supplier_name: string }, m: InboundMessage, text: string, c: Classification, messageId: string): Promise<Decision> {
-    const rec = await this.rfq.recordResponseTx(tx, ctx, { supplier_id: s.supplier_id, supplier_contact_id: s.contact_id, supplier_name: s.supplier_name, rfq_no: c.refs.rfqNos[0], raw_text: text, message_id: messageId });
+  private async fromSupplierTx(
+    tx: Tx,
+    ctx: TenantContext,
+    lang: Lang,
+    s: { contact_id: string; supplier_id: string; supplier_name: string },
+    m: InboundMessage,
+    text: string,
+    c: Classification,
+    messageId: string,
+  ): Promise<Decision> {
+    const rec = await this.rfq.recordResponseTx(tx, ctx, {
+      supplier_id: s.supplier_id,
+      supplier_contact_id: s.contact_id,
+      supplier_name: s.supplier_name,
+      rfq_no: c.refs.rfqNos[0],
+      raw_text: text,
+      message_id: messageId,
+    });
     if (rec) return { text: R.supplierThanks(lang, rec.rfq_no) };
     const queue = await this.queues.queueForIntentTx(tx, ctx, 'SUPPLIER_QUOTE');
     const task = await this.tasks.createTx(tx, ctx, {
-      task_type: 'SUPPLIER_MESSAGE', source_module: 'M35', record_type: 'conversation_messages', record_id: messageId, queue_id: queue.queue_id,
-      title: `رسالة من ${s.supplier_name}`, due_minutes: queue.first_response_minutes,
-      details: { channel: m.channel, from: m.from, preview: m.text.slice(0, 300) }, alert_text: `رسالة جديدة من المورد ${s.supplier_name}: ${m.text.slice(0, 80)}`,
+      task_type: 'SUPPLIER_MESSAGE',
+      source_module: 'M35',
+      record_type: 'conversation_messages',
+      record_id: messageId,
+      queue_id: queue.queue_id,
+      title: `رسالة من ${s.supplier_name}`,
+      due_minutes: queue.first_response_minutes,
+      details: { channel: m.channel, from: m.from, preview: m.text.slice(0, 300) },
+      alert_text: `رسالة جديدة من المورد ${s.supplier_name}: ${m.text.slice(0, 80)}`,
     });
-    return { text: R.supplierNoRfq(lang), routed: true, task_id: task.task_id, queue_id: queue.queue_id, owner: task.owner_user_id };
+    return {
+      text: R.supplierNoRfq(lang),
+      routed: true,
+      task_id: task.task_id,
+      queue_id: queue.queue_id,
+      owner: task.owner_user_id,
+    };
   }
 
   // ---------------------------------------------------------------- hand-over to a person
-  private async routeTx(tx: Tx, ctx: TenantContext, lang: Lang, intent: Intent, m: InboundMessage, customerId: string | null, contactId: string | null, convId: string, linkedRef: string | null, c: Classification, partyName?: string) {
+  private async routeTx(
+    tx: Tx,
+    ctx: TenantContext,
+    lang: Lang,
+    intent: Intent,
+    m: InboundMessage,
+    customerId: string | null,
+    contactId: string | null,
+    convId: string,
+    linkedRef: string | null,
+    c: Classification,
+    partyName?: string,
+  ) {
     const queue = await this.queues.queueForIntentTx(tx, ctx, intent);
     const minutes = queue.first_response_minutes;
     const query = await this.queries.createTx(tx, ctx, {
-      topic: TOPIC[intent] ?? 'OTHER', channel: m.channel, subject: m.subject ?? m.text.slice(0, 120), customer_id: customerId, contact_id: contactId,
-      conversation_id: convId, linked_ref: linkedRef, first_response_minutes: minutes,
+      topic: TOPIC[intent] ?? 'OTHER',
+      channel: m.channel,
+      subject: m.subject ?? m.text.slice(0, 120),
+      customer_id: customerId,
+      contact_id: contactId,
+      conversation_id: convId,
+      linked_ref: linkedRef,
+      first_response_minutes: minutes,
     });
     const who = partyName ?? m.from_name ?? m.from;
     const task = await this.tasks.createTx(tx, ctx, {
-      task_type: 'CUSTOMER_QUERY', source_module: 'M27', record_type: 'cp_queries', record_id: query.cp_query_id, queue_id: queue.queue_id,
-      title: `${query.query_no} · ${who}`, priority: intent === 'COMPLAINT' ? 'HIGH' : 'NORMAL', due_minutes: minutes,
-      details: { query_no: query.query_no, conversation_id: convId, channel: m.channel, from: m.from, intent, refs: c.refs, preview: m.text.slice(0, 300), language: lang },
+      task_type: 'CUSTOMER_QUERY',
+      source_module: 'M27',
+      record_type: 'cp_queries',
+      record_id: query.cp_query_id,
+      queue_id: queue.queue_id,
+      title: `${query.query_no} · ${who}`,
+      priority: intent === 'COMPLAINT' ? 'HIGH' : 'NORMAL',
+      due_minutes: minutes,
+      details: {
+        query_no: query.query_no,
+        conversation_id: convId,
+        channel: m.channel,
+        from: m.from,
+        intent,
+        refs: c.refs,
+        preview: m.text.slice(0, 300),
+        language: lang,
+      },
       alert_text: `طلب جديد ${query.query_no} (${INTENT_AR[intent] ?? intent}) من ${who} عبر ${m.channel === 'WHATSAPP' ? 'واتساب' : 'الإيميل'}: ${m.text.slice(0, 80)}`,
     });
     await this.queries.linkTaskTx(tx, query.cp_query_id, task.task_id, task.owner_user_id);
-    return { routed: true as const, query_no: query.query_no, task_id: task.task_id, queue_id: queue.queue_id, owner: task.owner_user_id, minutes };
+    return {
+      routed: true as const,
+      query_no: query.query_no,
+      task_id: task.task_id,
+      queue_id: queue.queue_id,
+      owner: task.owner_user_id,
+      minutes,
+    };
   }
 }
 

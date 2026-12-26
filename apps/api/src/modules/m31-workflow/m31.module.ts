@@ -4,5 +4,9 @@ import { QueuesService } from './queues.service';
 import { TasksService } from './tasks.service';
 
 /** M31 Workflow: queues, tasks and assignment. Other modules create tasks through TasksService. */
-@Module({ controllers: [M31Controller], providers: [QueuesService, TasksService], exports: [QueuesService, TasksService] })
+@Module({
+  controllers: [M31Controller],
+  providers: [QueuesService, TasksService],
+  exports: [QueuesService, TasksService],
+})
 export class M31Module {}

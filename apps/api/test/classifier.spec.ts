@@ -4,7 +4,9 @@ import { normalizeAddress } from '../src/modules/m35-automation/address';
 
 describe('extractRefs', () => {
   it('finds job, AWB, container, invoice, quotation and RFQ numbers', () => {
-    const r = extractRefs('شحنتي EA-AF-2027-00012 بوليصة 065-12345678 حاوية MSCU1234567 فاتورة EA-INV-2027-00031 عرض QT-SA-2027-00214 RFQ-2027-00003');
+    const r = extractRefs(
+      'شحنتي EA-AF-2027-00012 بوليصة 065-12345678 حاوية MSCU1234567 فاتورة EA-INV-2027-00031 عرض QT-SA-2027-00214 RFQ-2027-00003',
+    );
     expect(r.jobNos).toEqual(['EA-AF-2027-00012']);
     expect(r.awbs).toEqual(['06512345678']);
     expect(r.containers).toEqual(['MSCU1234567']);
@@ -46,7 +48,9 @@ describe('classify', () => {
 });
 
 describe('normalizeAddress', () => {
-  it('turns WhatsApp digits into E.164', () => expect(normalizeAddress('WHATSAPP', '966501234567')).toBe('+966501234567'));
+  it('turns WhatsApp digits into E.164', () =>
+    expect(normalizeAddress('WHATSAPP', '966501234567')).toBe('+966501234567'));
   it('handles 00 prefix', () => expect(normalizeAddress('WHATSAPP', '00966 50 123 4567')).toBe('+966501234567'));
-  it('extracts the address from a From header', () => expect(normalizeAddress('EMAIL', 'Ahmed <Ahmed@Client.SA>')).toBe('ahmed@client.sa'));
+  it('extracts the address from a From header', () =>
+    expect(normalizeAddress('EMAIL', 'Ahmed <Ahmed@Client.SA>')).toBe('ahmed@client.sa'));
 });

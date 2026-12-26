@@ -25,7 +25,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <form action={switchUser} className="flex items-center gap-2">
                 <span className="text-navy-700">المستخدم:</span>
                 <select name="user" defaultValue={me.id} className="rounded border border-mist/50 px-2 py-1">
-                  {DEMO_USERS.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                  {DEMO_USERS.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
                 </select>
                 <button className="rounded bg-navy px-3 py-1 text-sand">تبديل</button>
               </form>

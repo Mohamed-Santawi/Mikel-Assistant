@@ -24,7 +24,9 @@ interface EaClaims extends JWTPayload {
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  private jwks = env.OIDC_ISSUER ? createRemoteJWKSet(new URL(`${env.OIDC_ISSUER}/protocol/openid-connect/certs`)) : null;
+  private jwks = env.OIDC_ISSUER
+    ? createRemoteJWKSet(new URL(`${env.OIDC_ISSUER}/protocol/openid-connect/certs`))
+    : null;
 
   constructor(private readonly reflector: Reflector) {}
 
@@ -42,7 +44,12 @@ export class AuthGuard implements CanActivate {
       const client = findIntegrationClient(apiKey);
       if (!client) throw new AppError(401, 'AUTH-E005', 'Unknown API key.', 'مفتاح الربط غير معروف.');
       if (!scope || !client.scopes.includes(scope)) {
-        throw new AppError(403, 'AUTH-E006', 'This API key cannot call this route.', 'مفتاح الربط غير مسموح له بهذا المسار.');
+        throw new AppError(
+          403,
+          'AUTH-E006',
+          'This API key cannot call this route.',
+          'مفتاح الربط غير مسموح له بهذا المسار.',
+        );
       }
       claims = { tenant_id: client.tenant_id, company_ids: client.company_ids, user_id: client.user_id };
       actorKind = 'SYSTEM';
@@ -57,7 +64,10 @@ export class AuthGuard implements CanActivate {
       const token = h.authorization?.replace(/^Bearer /i, '');
       if (!token || !this.jwks) throw new AppError(401, 'AUTH-E001', 'Sign-in required.', 'يلزم تسجيل الدخول.');
       try {
-        ({ payload: claims } = await jwtVerify<EaClaims>(token, this.jwks, { issuer: env.OIDC_ISSUER, audience: env.OIDC_AUDIENCE }));
+        ({ payload: claims } = await jwtVerify<EaClaims>(token, this.jwks, {
+          issuer: env.OIDC_ISSUER,
+          audience: env.OIDC_AUDIENCE,
+        }));
       } catch {
         throw new AppError(401, 'AUTH-E002', 'The sign-in token is not valid.', 'رمز الدخول غير صالح.');
       }
@@ -68,9 +78,21 @@ export class AuthGuard implements CanActivate {
       throw new AppError(401, 'AUTH-E003', 'Token has no tenant.', 'الرمز لا يحتوي على المستأجر.');
     }
     if (!companyId || !claims.company_ids?.includes(companyId)) {
-      throw new AppError(403, 'AUTH-E004', 'X-Company-Id is missing or not allowed.', 'الشركة غير محددة أو غير مسموحة.', 'X-Company-Id');
+      throw new AppError(
+        403,
+        'AUTH-E004',
+        'X-Company-Id is missing or not allowed.',
+        'الشركة غير محددة أو غير مسموحة.',
+        'X-Company-Id',
+      );
     }
-    req.tenant = { tenantId: claims.tenant_id, companyIds: claims.company_ids, companyId, userId: claims.user_id, actorKind } satisfies TenantContext;
+    req.tenant = {
+      tenantId: claims.tenant_id,
+      companyIds: claims.company_ids,
+      companyId,
+      userId: claims.user_id,
+      actorKind,
+    } satisfies TenantContext;
     return true;
   }
 }

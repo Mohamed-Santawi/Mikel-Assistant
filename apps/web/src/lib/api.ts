@@ -19,7 +19,10 @@ export const DEMO_USERS = [
 ];
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly body: { code?: string; message_ar?: string; message_en?: string; field?: string }) {
+  constructor(
+    readonly status: number,
+    readonly body: { code?: string; message_ar?: string; message_en?: string; field?: string },
+  ) {
     super(body.message_ar ?? body.message_en ?? `HTTP ${status}`);
   }
 }
@@ -31,10 +34,20 @@ export async function currentUser() {
 
 async function headers(extra: Record<string, string> = {}) {
   const u = await currentUser();
-  return { 'x-dev-tenant': TENANT, 'x-dev-companies': COMPANY, 'x-company-id': COMPANY, 'x-dev-user': u.id, 'content-type': 'application/json', ...extra };
+  return {
+    'x-dev-tenant': TENANT,
+    'x-dev-companies': COMPANY,
+    'x-company-id': COMPANY,
+    'x-dev-user': u.id,
+    'content-type': 'application/json',
+    ...extra,
+  };
 }
 
-export async function api<T = any>(path: string, init: { method?: string; body?: unknown; idempotent?: boolean } = {}): Promise<T> {
+export async function api<T = any>(
+  path: string,
+  init: { method?: string; body?: unknown; idempotent?: boolean } = {},
+): Promise<T> {
   const res = await fetch(API + path, {
     method: init.method ?? 'GET',
     headers: await headers(init.idempotent ? { 'idempotency-key': crypto.randomUUID() } : {}),
@@ -49,8 +62,12 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
 /** The simulator posts like n8n does, with the integration API key. */
 export async function simulateInbound(body: unknown) {
   const res = await fetch(`${API}/v1/automation/inbound`, {
-    method: 'POST', cache: 'no-store',
-    headers: { 'content-type': 'application/json', 'x-api-key': process.env.EA_SIMULATOR_API_KEY ?? 'demo-n8n-key-change-me' },
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': process.env.EA_SIMULATOR_API_KEY ?? 'demo-n8n-key-change-me',
+    },
     body: JSON.stringify(body),
   });
   return res.json();

@@ -16,7 +16,18 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 // Add each module here as it is built (see docs/roadmap.md for the order).
 @Module({
-  imports: [DbModule, CoreModule, M31Module, M23Module, M25Module, M24Module, M27Module, M01Module, M35Module, DashboardModule],
+  imports: [
+    DbModule,
+    CoreModule,
+    M31Module,
+    M23Module,
+    M25Module,
+    M24Module,
+    M27Module,
+    M01Module,
+    M35Module,
+    DashboardModule,
+  ],
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },

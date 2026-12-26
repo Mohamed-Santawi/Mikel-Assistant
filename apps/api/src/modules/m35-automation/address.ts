@@ -4,4 +4,3 @@ export function normalizeAddress(channel: 'WHATSAPP' | 'EMAIL', a: string): stri
   const digits = a.replace(/[^\d]/g, '').replace(/^00/, '');
   return `+${digits}`;
 }
-

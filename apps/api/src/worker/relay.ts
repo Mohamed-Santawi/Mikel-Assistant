@@ -12,7 +12,10 @@
 import { createHmac } from 'node:crypto';
 import { Pool } from 'pg';
 
-interface Sub { match: string; url: string }
+interface Sub {
+  match: string;
+  url: string;
+}
 const MAX_ATTEMPTS = 10;
 const subs: Sub[] = JSON.parse(process.env.EVENT_WEBHOOKS || '[]');
 const secret = process.env.RELAY_SIGNING_SECRET || 'dev-secret-change-me';
@@ -20,20 +23,31 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL_RELAY, max: 2
 const interval = Number(process.env.RELAY_INTERVAL_MS || 1000);
 
 export const matches = (pattern: string, name: string) =>
-  new RegExp('^' + pattern.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(name);
+  new RegExp(
+    '^' +
+      pattern
+        .split('*')
+        .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+        .join('.*') +
+      '$',
+  ).test(name);
 
 async function deliver(sub: Sub, body: string): Promise<void> {
   const ts = Math.floor(Date.now() / 1000).toString();
   const sig = createHmac('sha256', secret).update(`${ts}.${body}`).digest('hex');
   const res = await fetch(sub.url, {
-    method: 'POST', body, signal: AbortSignal.timeout(10_000),
+    method: 'POST',
+    body,
+    signal: AbortSignal.timeout(10_000),
     headers: { 'content-type': 'application/json', 'x-ea-timestamp': ts, 'x-ea-signature': `sha256=${sig}` },
   });
   if (!res.ok) throw new Error(`${sub.url} → HTTP ${res.status}`);
 }
 
 export async function tick(): Promise<number> {
-  const { rows: schemas } = await pool.query<{ nspname: string }>("SELECT nspname FROM pg_namespace WHERE nspname ~ '^m[0-9]{2}$' ORDER BY 1");
+  const { rows: schemas } = await pool.query<{ nspname: string }>(
+    "SELECT nspname FROM pg_namespace WHERE nspname ~ '^m[0-9]{2}$' ORDER BY 1",
+  );
   let sent = 0;
   for (const { nspname: s } of schemas) {
     const client = await pool.connect();
@@ -43,7 +57,9 @@ export async function tick(): Promise<number> {
       const { rows } = await client.query(
         `SELECT event_id, event_name, envelope, attempts FROM ${s}.outbox
          WHERE published_at IS NULL AND attempts < $1 AND (attempts = 0 OR created_at + make_interval(secs => power(2, attempts)) < now())
-         ORDER BY created_at LIMIT 50 FOR UPDATE SKIP LOCKED`, [MAX_ATTEMPTS]);
+         ORDER BY created_at LIMIT 50 FOR UPDATE SKIP LOCKED`,
+        [MAX_ATTEMPTS],
+      );
       for (const e of rows) {
         const targets = subs.filter((x) => matches(x.match, e.event_name));
         try {
@@ -52,8 +68,12 @@ export async function tick(): Promise<number> {
           await client.query(`UPDATE ${s}.outbox SET published_at = now() WHERE event_id = $1`, [e.event_id]);
           if (targets.length) sent++;
         } catch (err) {
-          await client.query(`UPDATE ${s}.outbox SET attempts = attempts + 1, last_error = $2 WHERE event_id = $1`, [e.event_id, String(err).slice(0, 500)]);
-          if (e.attempts + 1 >= MAX_ATTEMPTS) console.error(`[relay] giving up on ${s} ${e.event_name} ${e.event_id}: ${err}`);
+          await client.query(`UPDATE ${s}.outbox SET attempts = attempts + 1, last_error = $2 WHERE event_id = $1`, [
+            e.event_id,
+            String(err).slice(0, 500),
+          ]);
+          if (e.attempts + 1 >= MAX_ATTEMPTS)
+            console.error(`[relay] giving up on ${s} ${e.event_name} ${e.event_id}: ${err}`);
         }
       }
       await client.query('COMMIT');
@@ -74,6 +94,11 @@ if (require.main === module) {
   setInterval(async () => {
     if (busy) return;
     busy = true;
-    try { const n = await tick(); if (n) console.log(`[relay] delivered ${n}`); } finally { busy = false; }
+    try {
+      const n = await tick();
+      if (n) console.log(`[relay] delivered ${n}`);
+    } finally {
+      busy = false;
+    }
   }, interval);
 }

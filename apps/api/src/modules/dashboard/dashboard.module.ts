@@ -14,8 +14,13 @@ import { ConversationsService } from '../m35-automation/conversations.service';
 /** Home screen figures, each asked from the module that owns it. */
 @Injectable()
 class DashboardService {
-  constructor(@Inject(DB_TOKEN) private readonly db: Kysely<DB>, private readonly tasks: TasksService, private readonly rfq: RfqService,
-    private readonly air: AirJobsService, private readonly conv: ConversationsService) {}
+  constructor(
+    @Inject(DB_TOKEN) private readonly db: Kysely<DB>,
+    private readonly tasks: TasksService,
+    private readonly rfq: RfqService,
+    private readonly air: AirJobsService,
+    private readonly conv: ConversationsService,
+  ) {}
   summary(ctx: TenantContext) {
     return withTenant(this.db, ctx, async (tx) => ({
       open_tasks: await this.tasks.openCountTx(tx, ctx),
@@ -29,8 +34,14 @@ class DashboardService {
 @Controller('v1/dashboard')
 class DashboardController {
   constructor(private readonly svc: DashboardService) {}
-  @Get('summary') summary(@Tenant() ctx: TenantContext) { return this.svc.summary(ctx); }
+  @Get('summary') summary(@Tenant() ctx: TenantContext) {
+    return this.svc.summary(ctx);
+  }
 }
 
-@Module({ imports: [M01Module, M24Module, M31Module, M35Module], controllers: [DashboardController], providers: [DashboardService] })
+@Module({
+  imports: [M01Module, M24Module, M31Module, M35Module],
+  controllers: [DashboardController],
+  providers: [DashboardService],
+})
 export class DashboardModule {}

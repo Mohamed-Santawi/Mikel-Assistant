@@ -3,8 +3,14 @@ import { parseQuote } from '../src/modules/m24-pricing/quote-parser';
 
 describe('parseQuote', () => {
   it('English email offer', () => {
-    expect(parseQuote('RFQ-2027-00003: our all-in rate is USD 1,250.00, transit 5 days, valid until 2027-01-20')).toEqual({
-      amount: 1250, currency: 'USD', transit_days: 5, valid_until: '2027-01-20', confidence: 100,
+    expect(
+      parseQuote('RFQ-2027-00003: our all-in rate is USD 1,250.00, transit 5 days, valid until 2027-01-20'),
+    ).toEqual({
+      amount: 1250,
+      currency: 'USD',
+      transit_days: 5,
+      valid_until: '2027-01-20',
+      confidence: 100,
     });
   });
   it('Arabic WhatsApp offer with Arabic digits', () => {
