@@ -56,6 +56,12 @@ container, `EA-INV-…`, `QT-SA-…`, `RFQ-…`), Arabic normalisation (alef for
 Gulf/Egyptian/English keywords. Unit-tested (`apps/api/test/classifier.spec.ts`). An LLM step can be added in n8n for the
 `OTHER` bucket without changing the ERP contract.
 
+## Reply language
+
+Customer and supplier texts (`replies.ts`, the RFQ message in `m24-pricing/rfq.service.ts`, WhatsApp templates in
+`n8n/README.md`) are in **Saudi dialect** for Arabic contacts (هلا والله، وش نقدر نخدمك فيه، يعطيك العافية) and plain
+English for EN contacts. The classifier also understands Saudi phrasing (وش صار على شحنتي، ودي اشحن، كم السعر).
+
 ## API
 
 | Method | Path | Caller |

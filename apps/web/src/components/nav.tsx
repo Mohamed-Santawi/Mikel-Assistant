@@ -11,11 +11,12 @@ const ITEMS: [string, string][] = [
   ['/settings', 'فرق العمل والتنبيهات'],
   ['/simulator', 'تجربة رسالة واتساب'],
 ];
+const ADMIN: [string, string][] = [['/users', 'المستخدمين والصلاحيات']];
 
-export function Nav() {
+export function Nav({ admin = false }: { admin?: boolean }) {
   return (
     <nav className="flex flex-col gap-1">
-      {ITEMS.map(([href, label]) => (
+      {[...ITEMS, ...(admin ? ADMIN : [])].map(([href, label]) => (
         <Link
           key={href}
           href={href}

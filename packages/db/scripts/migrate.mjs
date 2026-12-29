@@ -20,9 +20,13 @@ const client = new pg.Client({ connectionString: url });
 await client.connect();
 await client.query(`CREATE TABLE IF NOT EXISTS public.schema_migrations (
   file text PRIMARY KEY, sha256 char(64) NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
-const done = new Map((await client.query('SELECT file, sha256 FROM public.schema_migrations')).rows.map((r) => [r.file, r.sha256]));
+const done = new Map(
+  (await client.query('SELECT file, sha256 FROM public.schema_migrations')).rows.map((r) => [r.file, r.sha256]),
+);
 const dir = join(root, 'db/migrations');
-for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+for (const file of readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()) {
   const sql = readFileSync(join(dir, file), 'utf8');
   const sha = createHash('sha256').update(sql).digest('hex');
   if (done.has(file)) {
@@ -37,7 +41,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
 // Passwords for the login roles: EA_APP_PASSWORD / EA_RELAY_PASSWORD from .env, or the local defaults.
 // On a database reachable from the internet (Supabase) ALWAYS set strong values in .env.
 const pw = { ea_app: process.env.EA_APP_PASSWORD, ea_relay: process.env.EA_RELAY_PASSWORD };
-if (process.env.NODE_ENV === 'production' && (!pw.ea_app || !pw.ea_relay)) throw new Error('Set EA_APP_PASSWORD and EA_RELAY_PASSWORD');
+if (process.env.NODE_ENV === 'production' && (!pw.ea_app || !pw.ea_relay))
+  throw new Error('Set EA_APP_PASSWORD and EA_RELAY_PASSWORD');
 for (const [role, value] of Object.entries(pw)) {
   const password = value || `${role}_dev`;
   await client.query(`ALTER ROLE ${role} PASSWORD '${password.replace(/'/g, "''")}'`);

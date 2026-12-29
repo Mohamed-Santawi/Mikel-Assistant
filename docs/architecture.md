@@ -9,7 +9,7 @@ out later, because it already owns its schema, API and events) without their cos
 ```
              ┌──────────── apps/web (Next.js, RTL) ───────────┐   ┌── Customer portal (M27, same app, own routes) ──┐
              └───────────────────────┬────────────────────────┘   └───────────────────────┬────────────────────────┘
-                                     │ HTTPS + OIDC token (Keycloak)                       │
+                                     │ HTTPS + token (Supabase Auth)                       │
                           ┌──────────▼───────────────────────────────────────────────────▼──────────┐
                           │ apps/api (NestJS + Fastify)                                             │
                           │  AuthGuard → TenantContext → module controllers → services              │
@@ -32,7 +32,7 @@ out later, because it already owns its schema, API and events) without their cos
 ## Tenancy and security
 
 - **Tenant** = a customer of the platform (Early Arrive group). **Company** = a legal entity (KSA, Egypt). **Branch** = a site.
-- The token (Keycloak) carries `tenant_id`, `company_ids`, `user_id`, roles. The request picks one company in `X-Company-Id`.
+- The token (Supabase Auth) proves only who the user is (`sub`). The API maps it to `core.users` and reads tenant, companies and roles from the database (ADR 0006). The request picks one company in `X-Company-Id` (default: the first).
 - `withTenant()` opens a transaction and runs `set_config('app.tenant_id', …, true)` and `app.company_ids`; the settings end
   with the transaction, so pooled connections cannot leak context.
 - Every table has `FORCE ROW LEVEL SECURITY` with `USING` and `WITH CHECK`. Reference tables shared by all companies of a
@@ -71,7 +71,7 @@ out later, because it already owns its schema, API and events) without their cos
 | | Local | Staging | Production |
 | --- | --- | --- | --- |
 | Database | docker Postgres 16 | managed Postgres 16, KSA region | managed Postgres 16, KSA region, PITR |
-| Auth | Keycloak dev | Keycloak | Keycloak (MFA required for staff) |
+| Auth | Supabase Auth (or mock: `pnpm auth:mock`) | Supabase Auth | Supabase Auth or client IdP (MFA for staff) |
 | Files | MinIO | S3-compatible, KSA | S3-compatible, KSA |
 | Secrets | `.env` | vault | vault |
 

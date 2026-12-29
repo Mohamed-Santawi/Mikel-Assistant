@@ -54,3 +54,15 @@ describe('normalizeAddress', () => {
   it('extracts the address from a From header', () =>
     expect(normalizeAddress('EMAIL', 'Ahmed <Ahmed@Client.SA>')).toBe('ahmed@client.sa'));
 });
+
+describe('Saudi dialect phrases', () => {
+  it.each([
+    ['وش صار على شحنتي؟', 'SHIPMENT_STATUS'],
+    ['متى توصل الشحنة', 'SHIPMENT_STATUS'],
+    ['كم السعر لشحن ٣٠٠ كيلو من الرياض لدبي', 'QUOTE_REQUEST'],
+    ['ودي اشحن بضاعة لجدة', 'BOOKING_REQUEST'],
+    ['ابي احد يكلمني', 'HUMAN'],
+  ])('%s → %s', (text, intent) => {
+    expect(classify(text).intent).toBe(intent);
+  });
+});

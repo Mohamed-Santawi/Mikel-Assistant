@@ -20,7 +20,9 @@
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "db:seed": "pnpm --filter @ea/db seed",
-    "relay": "pnpm --filter @ea/api relay"
+    "relay": "pnpm --filter @ea/api relay",
+    "auth:admin": "pnpm --filter @ea/db create-admin",
+    "auth:mock": "node tools/auth/mock-supabase-auth.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

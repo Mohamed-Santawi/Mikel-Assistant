@@ -1,9 +1,13 @@
 import 'server-only';
+import { cache } from 'react';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { AUTH_MODE, COOKIE } from './auth-config';
 
 /**
- * Server-side calls to the ERP API. Until Keycloak sign-in is wired (milestone 1), the web app runs in
- * demo mode: it sends the AUTH_DEV_BYPASS headers for the user chosen in the header bar.
+ * Server-side calls to the ERP API.
+ * - WEB_AUTH_MODE=supabase: sends the signed-in user's Supabase token; the API reads their companies and roles.
+ * - WEB_AUTH_MODE=demo: no sign-in; sends the AUTH_DEV_BYPASS headers for the user picked in the header bar.
  */
 const API = process.env.EA_API_URL ?? 'http://localhost:3000';
 const TENANT = process.env.EA_DEV_TENANT ?? '11111111-1111-1111-1111-111111111111';
@@ -27,20 +31,44 @@ export class ApiError extends Error {
   }
 }
 
-export async function currentUser() {
+export interface Me {
+  user_id: string;
+  company_id: string;
+  roles: string[];
+  user: { display_name: string; email: string | null; language: string } | null;
+  companies: { company_id: string; legal_name_ar: string; legal_name_en: string }[];
+}
+
+/** Demo mode only: the user picked in the header bar. */
+export async function demoUser() {
   const id = (await cookies()).get('ea_user')?.value ?? DEMO_USERS[0]!.id;
   return DEMO_USERS.find((u) => u.id === id) ?? DEMO_USERS[0]!;
 }
 
-async function headers(extra: Record<string, string> = {}) {
-  const u = await currentUser();
+/** Who is signed in, their companies and their roles in the current company (once per request). */
+export const me = cache(async (): Promise<Me> => api<Me>('/v1/core/me'));
+
+export const hasRole = (m: Me, ...roles: string[]) => m.roles.some((r) => r === 'ADM' || roles.includes(r));
+
+async function headers(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+  const jar = await cookies();
+  const base = { 'content-type': 'application/json', ...extra };
+  if (AUTH_MODE === 'supabase') {
+    const token = jar.get(COOKIE.access)?.value;
+    const company = jar.get(COOKIE.company)?.value;
+    return {
+      ...base,
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(company ? { 'x-company-id': company } : {}),
+    };
+  }
+  const u = await demoUser();
   return {
+    ...base,
     'x-dev-tenant': TENANT,
     'x-dev-companies': COMPANY,
     'x-company-id': COMPANY,
     'x-dev-user': u.id,
-    'content-type': 'application/json',
-    ...extra,
   };
 }
 
@@ -55,6 +83,8 @@ export async function api<T = any>(
     cache: 'no-store',
   });
   const json = await res.json().catch(() => ({}));
+  // signed out, token rejected or the company cookie is stale: start again at the sign-in page
+  if (AUTH_MODE === 'supabase' && (res.status === 401 || json?.code === 'AUTH-E004')) redirect('/login?expired=1');
   if (!res.ok) throw new ApiError(res.status, json);
   return json as T;
 }

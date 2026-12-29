@@ -159,13 +159,21 @@ export interface CoreUserRoles {
 export interface CoreUsers {
   created_at: Generated<Timestamp>;
   display_name: string;
+  email: string | null;
   kind: string;
   language: Generated<string>;
+  last_sign_in_at: Timestamp | null;
   mfa_required: Generated<boolean>;
+  mobile: string | null;
+  /**
+   * The identity provider's user id (Supabase auth.users.id, or the OIDC sub).
+   */
   oidc_subject: string;
   party_id: string | null;
+  row_version: Generated<number>;
   status: Generated<string>;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
   user_id: Generated<string>;
 }
 

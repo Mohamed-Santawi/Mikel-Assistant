@@ -82,14 +82,12 @@ export class QueuesService {
         .insertInto('m31.wf_queue_members')
         .values({ ...b, queue_id: queueId, tenant_id: ctx.tenantId, company_id: ctx.companyId, created_by: ctx.userId })
         .onConflict((oc) =>
-          oc
-            .columns(['queue_id', 'user_id'])
-            .doUpdateSet({
-              active: true,
-              mobile: b.mobile ?? null,
-              email: b.email ?? null,
-              display_name: b.display_name,
-            }),
+          oc.columns(['queue_id', 'user_id']).doUpdateSet({
+            active: true,
+            mobile: b.mobile ?? null,
+            email: b.email ?? null,
+            display_name: b.display_name,
+          }),
         )
         .returningAll()
         .executeTakeFirstOrThrow();

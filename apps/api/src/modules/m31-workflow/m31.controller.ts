@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { TenantContext } from '@ea/db';
 import { Tenant } from '../../platform/context/tenant.decorator';
 import { parse } from '../../platform/http/zod';
+import { Roles } from '../../platform/auth/auth.guard';
 import { QueuesService } from './queues.service';
 import { TasksService } from './tasks.service';
 
@@ -54,11 +55,15 @@ export class M31Controller {
   @Get('queues') listQueues(@Tenant() ctx: TenantContext) {
     return this.queues.list(ctx);
   }
-  @Post('queues') @HttpCode(201) createQueue(@Tenant() ctx: TenantContext, @Body() b: unknown) {
+  @Post('queues') @HttpCode(201) @Roles('ADM', 'OPM', 'CXM') createQueue(
+    @Tenant() ctx: TenantContext,
+    @Body() b: unknown,
+  ) {
     return this.queues.create(ctx, parse(CreateQueue, b));
   }
   @Post('queues/:queue_id/members')
   @HttpCode(201)
+  @Roles('ADM', 'OPM', 'CXM')
   addMember(@Tenant() ctx: TenantContext, @Param('queue_id', ParseUUIDPipe) id: string, @Body() b: unknown) {
     return this.queues.addMember(ctx, id, parse(AddMember, b));
   }

@@ -18,6 +18,8 @@ export interface TenantContext {
   companyId: string;
   userId: string;
   actorKind: 'USER' | 'SYSTEM' | 'PARTNER' | 'CUSTOMER';
+  /** Role codes the user holds in companyId (core.user_roles), e.g. ['OPS', 'AFM']. */
+  roles?: string[];
 }
 
 export function createDb(connectionString: string, max = 10): Kysely<DB> {

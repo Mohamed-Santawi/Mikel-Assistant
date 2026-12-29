@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { AuthGuard } from './platform/auth/auth.guard';
+import { AuthGuard, AuthModule } from './platform/auth/auth.guard';
 import { DbModule } from './platform/db/db.module';
 import { AppErrorFilter } from './platform/errors/app-error';
 import { HealthController } from './health/health.controller';
@@ -18,6 +18,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 @Module({
   imports: [
     DbModule,
+    AuthModule,
     CoreModule,
     M31Module,
     M23Module,

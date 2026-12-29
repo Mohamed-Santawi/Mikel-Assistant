@@ -253,7 +253,7 @@ w = WF("EA 04 · New task → alert the employee", ["early-arrive", "staff"])
 webhook(w, "ERP event", "POST", "ea-staff-alert", [0, 0])
 config(w, "Config", [220, 0])
 verify(w, [440, 0])
-code(w, "One item per person and channel", """// WhatsApp template ea_staff_task_v1: "مرحباً {{1}}، {{2}} — افتح المهمة: {{3}}"
+code(w, "One item per person and channel", """// WhatsApp template ea_staff_task_v1: "هلا {{1}}، عندك مهمة جديدة: {{2}} — افتحها من هنا: {{3}}"
 const d = $json.data;
 const link = `${$('Config').first().json.appUrl}/tasks?task=${d.task_id}`;
 const text = d.alert_text.replace(/\\s*\\n\\s*/g, ' ').slice(0, 900);
@@ -262,7 +262,7 @@ for (const p of d.notify || []) {
   if (p.mobile) out.push({ json: { channel: 'WHATSAPP', payload: { messaging_product: 'whatsapp', to: p.mobile.replace('+', ''), type: 'template',
     template: { name: 'ea_staff_task_v1', language: { code: 'ar' }, components: [{ type: 'body', parameters: [
       { type: 'text', text: p.name }, { type: 'text', text }, { type: 'text', text: link }] }] } } } });
-  if (p.email) out.push({ json: { channel: 'EMAIL', to: p.email, subject: `مهمة جديدة: ${d.title}`, text: `مرحباً ${p.name}،\\n\\n${d.alert_text}\\n\\nافتح المهمة: ${link}` } });
+  if (p.email) out.push({ json: { channel: 'EMAIL', to: p.email, subject: `مهمة جديدة: ${d.title}`, text: `هلا ${p.name}،\\n\\n${d.alert_text}\\n\\nافتح المهمة من هنا: ${link}` } });
 }
 return out;""", [660, 0])
 if_equals(w, "WhatsApp?", "={{ $json.channel }}", "WHATSAPP", [880, 0])

@@ -64,6 +64,12 @@ export function extractRefs(text: string): Refs {
 
 const KEYWORDS: Record<Exclude<Intent, 'OTHER' | 'SUPPLIER_QUOTE'>, (string | RegExp)[]> = {
   SHIPMENT_STATUS: [
+    'وش صار علي',
+    'وش وضع',
+    'وين وصلت',
+    'متي توصل',
+    'وصلت ولا لا',
+    'وين الشحنه',
     'شحنه',
     'الشحنه',
     'شحنتي',
@@ -104,6 +110,11 @@ const KEYWORDS: Record<Exclude<Intent, 'OTHER' | 'SUPPLIER_QUOTE'>, (string | Re
     'due amount',
   ],
   QUOTE_REQUEST: [
+    'كم السعر',
+    'كم تكلف',
+    'كم بيكلف',
+    'وش السعر',
+    'بكم الشحن',
     'عرض سعر',
     'تسعيره',
     'سعر',
@@ -122,6 +133,11 @@ const KEYWORDS: Record<Exclude<Intent, 'OTHER' | 'SUPPLIER_QUOTE'>, (string | Re
   ],
   QUOTE_STATUS: ['حاله العرض', 'عرض السعر حقي', 'العرض اللي', 'quotation status', 'my quote'],
   BOOKING_REQUEST: [
+    'ودي اشحن',
+    'ابي اشحن',
+    'ابي احجز',
+    'ابغي احجز',
+    'نبي نشحن',
     'حجز',
     'احجز',
     'ابغي اشحن',
@@ -172,6 +188,10 @@ const KEYWORDS: Record<Exclude<Intent, 'OTHER' | 'SUPPLIER_QUOTE'>, (string | Re
     'pod',
   ],
   HUMAN: [
+    'ابي احد يكلمني',
+    'كلموني',
+    'اتصلوا علي',
+    'ابي اكلم احد',
     'موظف',
     'شخص',
     'احد يكلمني',

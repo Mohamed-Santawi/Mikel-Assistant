@@ -39,10 +39,10 @@ Business-initiated messages (outside the customer's 24-hour window) must use app
 
 | Name | Language | Body |
 | --- | --- | --- |
-| `ea_staff_task_v1` | ar | مرحباً {{1}}، {{2}} — افتح المهمة: {{3}} |
+| `ea_staff_task_v1` | ar | هلا {{1}}، عندك مهمة جديدة: {{2}} — افتحها من هنا: {{3}} |
 | `ea_followup_v1` | ar | إيرلي أرايف: {{1}} |
 | `ea_followup_v1` | en | Early Arrive: {{1}} |
-| `ea_rfq_v1` | ar | مرحباً {{1}}، لدينا طلب عرض سعر رقم {{2}}: {{3}}. نرجو الرد على هذه الرسالة بالسعر الإجمالي والعملة ومدة الترانزيت وصلاحية العرض قبل {{4}}. |
+| `ea_rfq_v1` | ar | هلا {{1}}، عندنا طلب عرض سعر رقم {{2}}: {{3}}. نأمل تردون على هالرسالة بالسعر الإجمالي والعملة ومدة الترانزيت وصلاحية العرض قبل {{4}}. يعطيكم العافية. |
 | `ea_rfq_v1` | en | Hello {{1}}, Early Arrive requests a rate for {{2}}: {{3}}. Please reply to this message with total price and currency, transit days and validity before {{4}}. |
 
 ## Costs to tell the client

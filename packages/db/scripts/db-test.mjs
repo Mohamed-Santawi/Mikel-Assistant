@@ -12,13 +12,22 @@ if (existsSync(join(root, '.env'))) {
   }
 }
 let failed = 0;
-for (const f of readdirSync(join(root, 'db/tests')).filter((x) => x.endsWith('.sql')).sort()) {
+for (const f of readdirSync(join(root, 'db/tests'))
+  .filter((x) => x.endsWith('.sql'))
+  .sort()) {
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL_OWNER });
   await client.connect();
   try {
     const res = await client.query(readFileSync(join(root, 'db/tests', f), 'utf8'));
     const rows = (Array.isArray(res) ? res : [res]).flatMap((r) => r.rows ?? []);
-    console.log(`${f}: ${rows.map((r) => r.result).filter(Boolean).join(' ') || 'ok'}`);
+    console.log(
+      `${f}: ${
+        rows
+          .map((r) => r.result)
+          .filter(Boolean)
+          .join(' ') || 'ok'
+      }`,
+    );
   } catch (e) {
     failed++;
     console.error(`${f}: FAILED — ${e.message}`);

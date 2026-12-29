@@ -242,3 +242,43 @@ export async function simulate(f: FormData) {
     `/simulator?from=${encodeURIComponent(s(f, 'from') ?? '')}&channel=${channel}&result=${encodeURIComponent(JSON.stringify(r))}`,
   );
 }
+
+export async function inviteUser(f: FormData) {
+  let ok = '';
+  try {
+    const r = await api('/v1/core/users', {
+      method: 'POST',
+      body: {
+        email: s(f, 'email'),
+        display_name: s(f, 'display_name'),
+        mobile: s(f, 'mobile'),
+        language: s(f, 'language'),
+        roles: f.getAll('roles').map(String),
+        password: s(f, 'password'),
+      },
+    });
+    ok = r.invitation_sent ? `تم إرسال دعوة إلى ${r.email}` : `تم إنشاء حساب ${r.email}`;
+  } catch (e) {
+    fail('/users', e);
+  }
+  redirect(`/users?ok=${encodeURIComponent(ok)}`);
+}
+export async function setUserRoles(f: FormData) {
+  try {
+    await api(`/v1/core/users/${s(f, 'user_id')}/roles`, {
+      method: 'PUT',
+      body: { roles: f.getAll('roles').map(String) },
+    });
+  } catch (e) {
+    fail('/users', e);
+  }
+  revalidatePath('/users');
+}
+export async function setUserStatus(f: FormData) {
+  try {
+    await api(`/v1/core/users/${s(f, 'user_id')}/status`, { method: 'POST', body: { status: s(f, 'status') } });
+  } catch (e) {
+    fail('/users', e);
+  }
+  revalidatePath('/users');
+}

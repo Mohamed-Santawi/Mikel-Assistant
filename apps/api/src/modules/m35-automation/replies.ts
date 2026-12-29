@@ -1,7 +1,7 @@
 import type { ShipmentSummary } from '../shipment-summary';
 import type { InvoiceSummary } from '../m20-billing/m20.module';
 
-/** Customer-facing texts. Neutral Arabic that reads naturally for Saudi and Egyptian customers. */
+/** Customer-facing texts. Arabic in Saudi dialect (Early Arrive is a Saudi company); English for EN contacts. */
 export type Lang = 'AR' | 'EN';
 
 const STATUS: Record<string, [string, string]> = {
@@ -57,43 +57,43 @@ export function shipmentLine(l: Lang, s: ShipmentSummary): string {
 export const R = {
   menu: (l: Lang, name?: string) =>
     l === 'AR'
-      ? `أهلاً ${name ?? ''} 👋 كيف نقدر نخدمك؟\n1) حالة شحنة: أرسل رقم الشحنة أو بوليصة الشحن أو رقم الحاوية\n2) فاتورة: أرسل رقم الفاتورة أو اكتب "فواتيري"\n3) عرض سعر جديد: اكتب "عرض سعر" مع التفاصيل\n4) التحدث مع موظف: اكتب "موظف"${sign(l)}`
+      ? `هلا والله ${name ?? ''} 👋 وش نقدر نخدمك فيه؟\n1) تبي تعرف وين شحنتك: أرسل رقم الشحنة أو البوليصة أو الحاوية\n2) الفواتير: أرسل رقم الفاتورة أو اكتب "فواتيري"\n3) تبي عرض سعر: اكتب "عرض سعر" مع التفاصيل\n4) تبي تكلم موظف: اكتب "موظف"${sign(l)}`
       : `Hello ${name ?? ''} 👋 How can we help?\n1) Shipment status: send the job, AWB, B/L or container number\n2) Invoice: send the invoice number or write "my invoices"\n3) New quote: write "quote" with the details\n4) Talk to a person: write "agent"${sign(l)}`,
 
   shipments: (l: Lang, list: ShipmentSummary[]) =>
     (l === 'AR'
       ? list.length === 1
-        ? 'حالة شحنتك:\n'
-        : `حالة شحناتك (${list.length}):\n`
+        ? 'هذي حالة شحنتك:\n'
+        : `هذي حالة شحناتك (${list.length}):\n`
       : list.length === 1
         ? 'Your shipment:\n'
         : `Your shipments (${list.length}):\n`) +
     list.map((s) => shipmentLine(l, s)).join('\n') +
-    (l === 'AR' ? '\nلأي استفسار إضافي رد على هذه الرسالة.' : '\nReply to this message for anything else.') +
+    (l === 'AR' ? '\nلو تبي أي شي ثاني رد على هالرسالة 🙏' : '\nReply to this message for anything else.') +
     sign(l),
 
   noActiveShipments: (l: Lang) =>
     l === 'AR'
-      ? `ما عندك شحنات نشطة حالياً. إذا تسأل عن شحنة معيّنة أرسل رقمها (رقم الشحنة أو البوليصة أو الحاوية).${sign(l)}`
+      ? `ما عندك شحنات شغّالة حالياً. لو تسأل عن شحنة معيّنة أرسل لنا رقمها (رقم الشحنة أو البوليصة أو الحاوية).${sign(l)}`
       : `You have no active shipments. For a specific one, send its job, AWB, B/L or container number.${sign(l)}`,
 
   invoice: (l: Lang, i: InvoiceSummary) => {
     const st = INV_STATUS[i.status] ? pick(l, INV_STATUS[i.status]!) : i.status;
     return l === 'AR'
-      ? `الفاتورة ${i.invoice_number} بتاريخ ${d(i.invoice_date)}\nالإجمالي: ${i.total_amount} ${i.currency_code}\nتاريخ الاستحقاق: ${d(i.due_date)}\nالحالة: ${st}${sign(l)}`
+      ? `الفاتورة رقم ${i.invoice_number} بتاريخ ${d(i.invoice_date)}\nالمبلغ: ${i.total_amount} ${i.currency_code}\nتستحق بتاريخ: ${d(i.due_date)}\nحالتها: ${st}${sign(l)}`
       : `Invoice ${i.invoice_number} dated ${d(i.invoice_date)}\nTotal: ${i.total_amount} ${i.currency_code}\nDue: ${d(i.due_date)}\nStatus: ${st}${sign(l)}`;
   },
 
   openInvoices: (l: Lang, list: InvoiceSummary[]) =>
     list.length === 0
       ? l === 'AR'
-        ? `ما عليك فواتير مستحقة حالياً. شكراً لك!${sign(l)}`
+        ? `ما عليك أي فواتير مستحقة، الله يعطيك العافية!${sign(l)}`
         : `You have no open invoices. Thank you!${sign(l)}`
-      : (l === 'AR' ? `فواتيرك المفتوحة (${list.length}):\n` : `Your open invoices (${list.length}):\n`) +
+      : (l === 'AR' ? `هذي فواتيرك المفتوحة (${list.length}):\n` : `Your open invoices (${list.length}):\n`) +
         list
           .map(
             (i) =>
-              `• ${i.invoice_number}: ${i.total_amount} ${i.currency_code} — ${l === 'AR' ? 'الاستحقاق' : 'due'} ${d(i.due_date)}`,
+              `• ${i.invoice_number}: ${i.total_amount} ${i.currency_code} — ${l === 'AR' ? 'تستحق' : 'due'} ${d(i.due_date)}`,
           )
           .join('\n') +
         sign(l),
@@ -103,23 +103,23 @@ export const R = {
     q: { quotation_no: string; status: string; valid_until: Date; total_excl_vat: string; currency_code: string },
   ) =>
     l === 'AR'
-      ? `عرض السعر ${q.quotation_no}: الحالة ${q.status}، الإجمالي قبل الضريبة ${q.total_excl_vat} ${q.currency_code}، صالح حتى ${d(q.valid_until)}.${sign(l)}`
+      ? `عرض السعر رقم ${q.quotation_no}: حالته ${q.status}، والمبلغ قبل الضريبة ${q.total_excl_vat} ${q.currency_code}، وصالح لين ${d(q.valid_until)}.${sign(l)}`
       : `Quotation ${q.quotation_no}: ${q.status}, total excl. VAT ${q.total_excl_vat} ${q.currency_code}, valid until ${d(q.valid_until)}.${sign(l)}`,
 
   refNotFound: (l: Lang, ref: string, queryNo: string, minutes: number) =>
     l === 'AR'
-      ? `ما لقينا ${ref} على حسابك. حوّلنا طلبك للفريق المختص وبيتواصلون معك خلال ${minutes} دقيقة تقريباً.\nرقم الطلب: ${queryNo}${sign(l)}`
+      ? `ما لقينا ${ref} على حسابك. حوّلنا طلبك للفريق المختص وبيتواصلون معك خلال ${minutes} دقيقة تقريباً.\nرقم طلبك: ${queryNo}${sign(l)}`
       : `We could not find ${ref} on your account. Your request went to the team and they will contact you within about ${minutes} minutes.\nRequest no.: ${queryNo}${sign(l)}`,
 
   routed: (l: Lang, intent: string, queryNo: string, minutes: number) => {
     const ar: Record<string, string> = {
-      QUOTE_REQUEST: 'استلمنا طلب عرض السعر 👍 فريق المبيعات بيجهز لك العرض',
-      BOOKING_REQUEST: 'استلمنا طلب الحجز 👍 فريق العمليات بيتواصل معك لتأكيد التفاصيل',
-      COMPLAINT: 'نعتذر عن الإزعاج 🙏 تم تسجيل ملاحظتك وتحويلها لمشرف خدمة العملاء',
-      DOCUMENTS: 'استلمنا طلب المستندات، الفريق بيرسلها لك',
-      INVOICE: 'استلمنا استفسارك عن الفواتير، فريق المالية بيتواصل معك',
-      SHIPMENT_STATUS: 'استلمنا استفسارك، فريق العمليات بيرد عليك',
-      HUMAN: 'تم تحويلك لأحد موظفينا',
+      QUOTE_REQUEST: 'وصلنا طلب عرض السعر 👍 وفريق المبيعات بيجهّز لك العرض',
+      BOOKING_REQUEST: 'وصلنا طلب الحجز 👍 وفريق العمليات بيتواصل معك يأكد التفاصيل',
+      COMPLAINT: 'نعتذر منك على اللي صار 🙏 سجّلنا ملاحظتك ووصلت لمشرف خدمة العملاء',
+      DOCUMENTS: 'وصلنا طلب المستندات، والفريق بيرسلها لك',
+      INVOICE: 'وصلنا استفسارك عن الفواتير، وفريق المالية بيتواصل معك',
+      SHIPMENT_STATUS: 'وصلنا استفسارك، وفريق العمليات بيرد عليك',
+      HUMAN: 'أبشر، حوّلناك لأحد موظفينا',
     };
     const en: Record<string, string> = {
       QUOTE_REQUEST: 'We received your quote request 👍 Our sales team is preparing it',
@@ -131,32 +131,32 @@ export const R = {
       HUMAN: 'You are being connected to one of our team',
     };
     return l === 'AR'
-      ? `${ar[intent] ?? 'استلمنا رسالتك وتم تحويلها للفريق المختص'}، والرد خلال ${minutes} دقيقة تقريباً.\nرقم الطلب: ${queryNo}${sign(l)}`
+      ? `${ar[intent] ?? 'وصلتنا رسالتك وحوّلناها للفريق المختص'}، وبيردون عليك خلال ${minutes} دقيقة تقريباً.\nرقم طلبك: ${queryNo}${sign(l)}`
       : `${en[intent] ?? 'We received your message and passed it to the right team'}; expect a reply within about ${minutes} minutes.\nRequest no.: ${queryNo}${sign(l)}`;
   },
 
   alreadyWithTeam: (l: Lang, queryNo: string) =>
     l === 'AR'
-      ? `طلبك رقم ${queryNo} عند الفريق وأضفنا رسالتك له، بيتواصلون معك قريباً.${sign(l)}`
+      ? `طلبك رقم ${queryNo} عند الفريق وأضفنا رسالتك عليه، وبيتواصلون معك قريب إن شاء الله.${sign(l)}`
       : `Your request ${queryNo} is with the team and we added your message to it; they will be in touch shortly.${sign(l)}`,
 
   unknownSender: (l: Lang, queryNo: string) =>
     l === 'AR'
-      ? `أهلاً بك في إيرلي أرايف 👋 رقمك/بريدك غير مسجل لدينا، فريق المبيعات بيتواصل معك قريباً.\nرقم الطلب: ${queryNo}${sign(l)}`
+      ? `حيّاك الله في إيرلي أرايف 👋 رقمك أو إيميلك مو مسجّل عندنا، وفريق المبيعات بيتواصل معك قريب.\nرقم طلبك: ${queryNo}${sign(l)}`
       : `Welcome to Early Arrive 👋 This number/email is not registered with us; our sales team will contact you shortly.\nRequest no.: ${queryNo}${sign(l)}`,
 
   verifyFirst: (l: Lang, queryNo: string) =>
     l === 'AR'
-      ? `حرصاً على خصوصية بياناتك، نعطي تفاصيل الشحنات والفواتير للأرقام المسجلة فقط. حوّلنا طلبك لخدمة العملاء للتحقق والتواصل معك.\nرقم الطلب: ${queryNo}${sign(l)}`
+      ? `حرصاً على خصوصية بياناتك، ما نعطي تفاصيل الشحنات والفواتير إلا للأرقام المسجّلة عندنا. حوّلنا طلبك لخدمة العملاء يتأكدون ويتواصلون معك.\nرقم طلبك: ${queryNo}${sign(l)}`
       : `To protect your data we share shipment and invoice details only with registered contacts. Customer service will verify you and get back to you.\nRequest no.: ${queryNo}${sign(l)}`,
 
   supplierThanks: (l: Lang, rfqNo: string) =>
     l === 'AR'
-      ? `شكراً لك، استلمنا عرضك على ${rfqNo} وسيتم مراجعته.${sign(l)}`
+      ? `يعطيك العافية، وصلنا عرضك على ${rfqNo} وبنراجعه ونرد عليك.${sign(l)}`
       : `Thank you, we received your offer for ${rfqNo}; we will review it.${sign(l)}`,
 
   supplierNoRfq: (l: Lang) =>
     l === 'AR'
-      ? `شكراً لرسالتك. ما لقينا طلب عرض سعر مفتوح مرتبط بها؛ فريق المشتريات بيتواصل معك.${sign(l)}`
+      ? `يعطيك العافية على رسالتك. ما لقينا طلب عرض سعر مفتوح مرتبط فيها، وفريق المشتريات بيتواصل معك.${sign(l)}`
       : `Thank you. We found no open RFQ for this message; our procurement team will contact you.${sign(l)}`,
 };

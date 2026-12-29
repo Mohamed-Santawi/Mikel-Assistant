@@ -61,8 +61,8 @@ export function rfqMessage(lang: string, name: string, rfqNo: string, r: CreateR
       summary,
       subject: `طلب عرض سعر ${rfqNo} — ${MODE_AR[r.mode]} ${r.origin} ← ${r.destination}`,
       text: [
-        `مرحباً ${name}،`,
-        `نرجو تزويدنا بأفضل سعر لطلب ${rfqNo}:`,
+        `هلا ${name}،`,
+        `نبي منكم أفضل سعر لطلب ${rfqNo}:`,
         `النوع: ${MODE_AR[r.mode]}`,
         `من: ${r.origin} إلى: ${r.destination}`,
         `البضاعة: ${cargo}`,
@@ -71,8 +71,8 @@ export function rfqMessage(lang: string, name: string, rfqNo: string, r: CreateR
         s.dg && 'بضاعة خطرة: نعم',
         r.notes && `ملاحظات: ${r.notes}`,
         `آخر موعد للرد: ${due}`,
-        `نرجو الرد على هذه الرسالة بالسعر الإجمالي والعملة، ومدة الترانزيت بالأيام، وتاريخ صلاحية العرض، مع ذكر الرقم ${rfqNo}.`,
-        'شكراً — إيرلي أرايف',
+        `نأمل تردون على هالرسالة بالسعر الإجمالي والعملة، ومدة الترانزيت بالأيام، وصلاحية العرض، وتذكرون الرقم ${rfqNo}.`,
+        'يعطيكم العافية — إيرلي أرايف',
       ]
         .filter(Boolean)
         .join('\n'),

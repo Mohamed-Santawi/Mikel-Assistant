@@ -61,7 +61,8 @@ pnpm --filter @ea/api dev     # API on :3000
 pnpm --filter @ea/web dev     # Web on :3001
 ```
 
-Dev requests without Keycloak (only when `AUTH_DEV_BYPASS=true`):
+Sign-in: Supabase Auth token → `core.resolve_identity` → roles per company; guard routes with `@Roles(...)` (ADR 0006).
+Dev requests without a token (only when `AUTH_DEV_BYPASS=true`; roles are read from core.user_roles for X-Dev-User, or X-Dev-Roles):
 `-H 'x-dev-tenant: <uuid>' -H 'x-dev-companies: <uuid>' -H 'x-company-id: <uuid>'`.
 
 ## Rules that must never be broken

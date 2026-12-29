@@ -1,6 +1,6 @@
 # Setup: Windows + Supabase + n8n Cloud (no Docker)
 
-Tested path for development. Docker is only needed later for Keycloak and MinIO (milestone 1) or for a self-hosted n8n.
+Tested path for development. No Docker needed: Supabase gives the database and the sign-in (Supabase Auth).
 
 ## 1. Tools
 
@@ -49,6 +49,28 @@ pnpm --filter @ea/web dev    # Web  http://localhost:3001
 ```
 
 Try it: web app → **تجربة رسالة واتساب**, or `node tools/demo/simulate.mjs` (fourth window).
+
+## 4b. Real sign-in (Supabase Auth)
+
+Until now the app ran in demo mode (`AUTH_DEV_BYPASS=true`, user switcher in the header). To sign in for real:
+
+1. After `git pull`: `pnpm install`, `pnpm build`, `pnpm db:migrate` (applies `0005_identity_roles.sql`).
+2. Supabase → **Project Settings → API Keys**: copy the **publishable** key and the **secret** key into `.env`
+   (`SUPABASE_URL=https://<project-ref>.supabase.co`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_KEY`).
+3. Supabase → **Authentication → URL Configuration**: Site URL `http://localhost:3001`, and add
+   `http://localhost:3001/auth/accept` to **Redirect URLs** (later: the real domain).
+4. First administrator (once):
+   ```powershell
+   pnpm auth:admin --email you@company.com --password "at-least-10-chars" --name "مدير النظام"
+   ```
+5. In `.env` set `AUTH_DEV_BYPASS=false`, restart the API and the web app, open http://localhost:3001 → sign-in page.
+6. **المستخدمين والصلاحيات** (admins only): add staff with their roles. Leave the password empty to send an
+   invitation e-mail (they choose their password from the link), or give a first password to create the account directly.
+   Supabase's built-in e-mail allows only a few messages per hour: for real use set your own SMTP in
+   Supabase → Authentication → Emails → SMTP Settings.
+
+Roles are per company and checked by the API (e.g. only ADM may manage users; queues need ADM, OPM or CXM).
+Locking a user blocks their Supabase account too. Changes take effect within 30 seconds.
 
 ## 5. n8n Cloud
 
