@@ -96,6 +96,15 @@ if (existsSync(log)) {
   const events = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   const sign = (body) => { const ts = String(Math.floor(Date.now() / 1000)); return { ts, sig: 'sha256=' + createHmac('sha256', SECRET).update(`${ts}.${JSON.stringify(body)}`).digest('hex') }; };
   const asRequest = (e) => { const { ts, sig } = sign(e.body); return [{ json: { headers: { 'x-ea-timestamp': ts, 'x-ea-signature': sig }, body: e.body } }]; };
+  // What the "Compute signature" Crypto node outputs, computed the same way (value expression + secret from Config).
+  const cryptoNode = (w, req) => {
+    const p = w.nodes.find((n) => n.name === 'Compute signature').parameters;
+    const r = req[0].json;
+    const value = r.headers['x-ea-timestamp'] + '.' + JSON.stringify(r.body);
+    if (!p.value.includes("x-ea-timestamp") || p.action !== 'hmac' || p.type !== 'SHA256') throw new Error('Crypto node misconfigured');
+    return [{ json: { expected: createHmac('sha256', SECRET).update(value).digest('hex') } }];
+  };
+  const verify = (w, cfg, req) => run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': req }, cryptoNode(w, req));
 
   const need = (name) => { const e = events.findLast((x) => x.body.event_name === name); if (!e) console.log(`  – skipped: no ${name} event captured yet`); return e; };
   console.log('03 Staff reply');
@@ -103,10 +112,10 @@ if (existsSync(log)) {
   if (e3) {
     const w = wf('03-erp-outbound.json'); const cfg = config(w);
     const e = e3;
-    const verified = run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': asRequest(e) });
+    const verified = verify(w, cfg, asRequest(e));
     ok(verified[0].json.event_id === e.body.event_id, 'accepts a correctly signed event');
     let threw = false;
-    try { run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': [{ json: { headers: { 'x-ea-timestamp': String(Math.floor(Date.now() / 1000)), 'x-ea-signature': 'sha256=00' }, body: e.body } }] }); } catch { threw = true; }
+    try { verify(w, cfg, [{ json: { headers: { 'x-ea-timestamp': String(Math.floor(Date.now() / 1000)), 'x-ea-signature': 'sha256=' + '0'.repeat(64) }, body: e.body } }]); } catch { threw = true; }
     ok(threw, 'rejects a forged signature');
     const b = run(codeOf(w, 'Build WhatsApp'), {}, verified);
     ok(b[0].json.payload.type === (e.body.data.whatsapp_window_open ? 'text' : 'template'), `uses ${b[0].json.payload.type} message for the 24-hour window state`);
@@ -118,7 +127,7 @@ if (existsSync(log)) {
   if (e4) {
     const w = wf('04-staff-alerts.json'); const cfg = config(w);
     const e = e4;
-    const v = run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': asRequest(e) });
+    const v = verify(w, cfg, asRequest(e));
     const items = run(codeOf(w, 'One item per person and channel'), { Config: cfg }, v);
     ok(items.length >= 1 && items[0].json.payload.template.name === 'ea_staff_task_v1', `alerts ${items[0].json.payload.to} with template ea_staff_task_v1`);
     ok(items[0].json.payload.template.components[0].parameters.length === 3, 'template has the 3 parameters (name, text, link)');
@@ -128,7 +137,7 @@ if (existsSync(log)) {
   if (e5) {
     const w = wf('05-rfq-send.json'); const cfg = config(w);
     const e = e5;
-    const v = run(codeOf(w, 'Verify signature'), { Config: cfg, 'ERP event': asRequest(e) });
+    const v = verify(w, cfg, asRequest(e));
     const items = run(codeOf(w, 'One item per recipient'), {}, v);
     const wa = items.filter((i) => i.json.channel === 'WHATSAPP'); const em = items.filter((i) => i.json.channel === 'EMAIL');
     ok(items.length === e.body.data.recipients.length, `one message per recipient (${wa.length} WhatsApp, ${em.length} email)`);

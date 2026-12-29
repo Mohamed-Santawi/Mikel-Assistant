@@ -3,7 +3,7 @@ FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /repo
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_OUTPUT=standalone
 RUN pnpm install --frozen-lockfile && pnpm --filter @ea/web build
 
 FROM node:22-alpine

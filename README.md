@@ -5,7 +5,7 @@ portal. Built from the client's FRDs (phase 0 and 1). **Start with `CLAUDE.md`.*
 
 ## Quick start
 
-Needs Node 22+, pnpm 10 (`corepack enable`), Docker, Python 3 (spec tools only).
+Needs Node 22+ and pnpm 10. **Windows + Supabase + n8n Cloud (no Docker): follow `docs/setup-windows-supabase.md`.** Docker is optional (local Postgres, Keycloak, MinIO, self-hosted n8n). Python 3 only for the spec tools.
 
 ```bash
 pnpm install

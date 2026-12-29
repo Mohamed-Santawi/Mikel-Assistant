@@ -32,14 +32,32 @@
     },
     {
       "parameters": {
-        "jsCode": "// Rejects events that were not signed by the ERP relay (HMAC-SHA256 over \"<timestamp>.<body>\", 5-minute window).\n// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto in the n8n environment.\nconst crypto = require('crypto');\nconst cfg = $('Config').first().json;\nconst req = $('ERP event').first().json;\nconst ts = req.headers['x-ea-timestamp'];\nconst sig = (req.headers['x-ea-signature'] || '').replace('sha256=', '');\nconst body = JSON.stringify(req.body);\nconst expected = crypto.createHmac('sha256', cfg.relaySecret).update(`${ts}.${body}`).digest('hex');\nif (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new Error('Stale or missing timestamp');\nif (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) throw new Error('Bad signature');\nreturn [{ json: req.body }];"
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $('ERP event').first().json.headers['x-ea-timestamp'] + '.' + JSON.stringify($('ERP event').first().json.body) }}",
+        "dataPropertyName": "expected",
+        "secret": "={{ $('Config').first().json.relaySecret }}",
+        "encoding": "hex"
+      },
+      "id": "980197f6-554c-5deb-bcd9-6d36573d52e0",
+      "name": "Compute signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compares the HMAC computed by the \"Compute signature\" Crypto node with the relay's x-ea-signature header\n// (HMAC-SHA256 over \"<timestamp>.<body>\", 5-minute window). Works on n8n Cloud: no require() needed.\nconst req = $('ERP event').first().json;\nconst ts = Number(req.headers['x-ea-timestamp']);\nconst sig = String(req.headers['x-ea-signature'] || '').replace('sha256=', '');\nconst expected = $json.expected;\nif (!ts || Math.abs(Date.now() / 1000 - ts) > 300) throw new Error('Stale or missing timestamp');\nlet diff = sig.length ^ expected.length;\nfor (let i = 0; i < Math.min(sig.length, expected.length); i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);\nif (diff !== 0) throw new Error('Bad signature');\nreturn [{ json: req.body }];"
       },
       "id": "7e15e1c7-558d-547b-80d8-3a1e0cc91470",
       "name": "Verify signature",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
+        660,
         0
       ]
     },
@@ -146,6 +164,17 @@
     }
   ],
   "connections": {
+    "Compute signature": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "ERP event": {
       "main": [
         [
@@ -161,7 +190,7 @@
       "main": [
         [
           {
-            "node": "Verify signature",
+            "node": "Compute signature",
             "type": "main",
             "index": 0
           }

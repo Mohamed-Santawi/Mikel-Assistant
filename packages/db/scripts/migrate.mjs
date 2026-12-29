@@ -34,10 +34,13 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
   await client.query('INSERT INTO public.schema_migrations (file, sha256) VALUES ($1, $2)', [file, sha]);
   console.log('done');
 }
-// Development passwords for the login roles (production sets them outside migrations).
-if (process.env.NODE_ENV !== 'production') {
-  await client.query("ALTER ROLE ea_app PASSWORD 'ea_app_dev'");
-  await client.query("ALTER ROLE ea_relay PASSWORD 'ea_relay_dev'");
+// Passwords for the login roles: EA_APP_PASSWORD / EA_RELAY_PASSWORD from .env, or the local defaults.
+// On a database reachable from the internet (Supabase) ALWAYS set strong values in .env.
+const pw = { ea_app: process.env.EA_APP_PASSWORD, ea_relay: process.env.EA_RELAY_PASSWORD };
+if (process.env.NODE_ENV === 'production' && (!pw.ea_app || !pw.ea_relay)) throw new Error('Set EA_APP_PASSWORD and EA_RELAY_PASSWORD');
+for (const [role, value] of Object.entries(pw)) {
+  const password = value || `${role}_dev`;
+  await client.query(`ALTER ROLE ${role} PASSWORD '${password.replace(/'/g, "''")}'`);
 }
 await client.end();
 console.log('migrations up to date');

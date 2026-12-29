@@ -1,5 +1,6 @@
 -- Early Arrive ERP: database security (FRD review findings FX-12 to FX-15)
 -- Roles, row-level security on every table, write checks, outbox/inbox isolation, append-only logs.
+-- Runs as a superuser (local Postgres) or as the admin user of a managed service (Supabase, RDS).
 -- Passwords are never in migrations: set them at deploy time with ALTER ROLE ... PASSWORD.
 BEGIN;
 
@@ -15,10 +16,15 @@ BEGIN
     CREATE ROLE ea_app LOGIN NOBYPASSRLS;           -- the API
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ea_relay') THEN
-    CREATE ROLE ea_relay LOGIN BYPASSRLS;           -- outbox relay and scheduled jobs that work across tenants
+    CREATE ROLE ea_relay LOGIN NOBYPASSRLS;         -- outbox relay: reads every tenant's outbox through its own policy (below)
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ea_readonly') THEN
     CREATE ROLE ea_readonly LOGIN NOBYPASSRLS;      -- reporting
+  END IF;
+  -- Managed Postgres (Supabase, RDS, Azure) runs migrations as a non-superuser: it must be a member of the roles it
+  -- hands objects to (ALTER … OWNER TO ea_owner) and switches to (tests use SET ROLE ea_app).
+  IF NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) THEN
+    EXECUTE format('GRANT ea_owner, ea_app, ea_relay, ea_readonly TO %I', current_user);
   END IF;
 END $$;
 
@@ -72,6 +78,9 @@ BEGIN
     EXECUTE format('DROP POLICY IF EXISTS tenant_isolation ON %I.%I', r.nspname, r.relname);
     IF r.relname IN ('outbox', 'inbox') THEN
       EXECUTE format('CREATE POLICY tenant_isolation ON %I.%I USING (tenant_id = core.current_tenant()) WITH CHECK (tenant_id = core.current_tenant())', r.nspname, r.relname);
+      -- The relay works across tenants without BYPASSRLS (not allowed on managed Postgres): a policy for its role only.
+      EXECUTE format('DROP POLICY IF EXISTS relay_all ON %I.%I', r.nspname, r.relname);
+      EXECUTE format('CREATE POLICY relay_all ON %I.%I TO ea_relay USING (true) WITH CHECK (true)', r.nspname, r.relname);
     ELSIF tenant_wide THEN
       EXECUTE format('CREATE POLICY tenant_isolation ON %I.%I USING (tenant_id = core.current_tenant() AND (company_id IS NULL OR company_id = ANY (core.current_companies()))) WITH CHECK (tenant_id = core.current_tenant() AND (company_id IS NULL OR company_id = ANY (core.current_companies())))', r.nspname, r.relname);
     ELSE

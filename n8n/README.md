@@ -52,7 +52,7 @@ Use email for staff alerts if WhatsApp template volume is a concern (`notify_ema
 
 ## Security
 
-- ERP events are signed: `x-ea-signature: sha256=HMAC(secret, "<x-ea-timestamp>.<body>")`; workflows reject bad or old (> 5 min) signatures.
+- ERP events are signed: `x-ea-signature: sha256=HMAC(secret, "<x-ea-timestamp>.<body>")`; workflows check it with n8n's Crypto node (works on n8n Cloud) and reject bad or old (> 5 min) signatures.
 - The n8n API key only has scope `automation`: it can post inbound messages and delivery statuses, nothing else.
 - Customers get shipment, invoice and quotation details only when they write from a phone/email registered on their account
   (M23 contacts); unknown senders are routed to customer service for verification.

@@ -31,17 +31,16 @@ return [{ json: {
   appUrl: 'http://localhost:3001',      // web app, for links in staff alerts
 } }];"""
 
-VERIFY_JS = """// Rejects events that were not signed by the ERP relay (HMAC-SHA256 over "<timestamp>.<body>", 5-minute window).
-// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto in the n8n environment.
-const crypto = require('crypto');
-const cfg = $('Config').first().json;
+VERIFY_JS = """// Compares the HMAC computed by the "Compute signature" Crypto node with the relay's x-ea-signature header
+// (HMAC-SHA256 over "<timestamp>.<body>", 5-minute window). Works on n8n Cloud: no require() needed.
 const req = $('ERP event').first().json;
-const ts = req.headers['x-ea-timestamp'];
-const sig = (req.headers['x-ea-signature'] || '').replace('sha256=', '');
-const body = JSON.stringify(req.body);
-const expected = crypto.createHmac('sha256', cfg.relaySecret).update(`${ts}.${body}`).digest('hex');
-if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new Error('Stale or missing timestamp');
-if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) throw new Error('Bad signature');
+const ts = Number(req.headers['x-ea-timestamp']);
+const sig = String(req.headers['x-ea-signature'] || '').replace('sha256=', '');
+const expected = $json.expected;
+if (!ts || Math.abs(Date.now() / 1000 - ts) > 300) throw new Error('Stale or missing timestamp');
+let diff = sig.length ^ expected.length;
+for (let i = 0; i < Math.min(sig.length, expected.length); i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);
+if (diff !== 0) throw new Error('Bad signature');
 return [{ json: req.body }];"""
 
 
@@ -81,6 +80,18 @@ class WF:
 
 def code(wf, name, js, pos):
     return wf.node(name, "n8n-nodes-base.code", 2, {"jsCode": js}, pos)
+
+
+def verify(wf, pos):
+    """Crypto node (HMAC) + Code node (compare). Returns the name of the last node."""
+    x, y = pos
+    wf.node("Compute signature", "n8n-nodes-base.crypto", 1, {
+        "action": "hmac", "type": "SHA256",
+        "value": "={{ $('ERP event').first().json.headers['x-ea-timestamp'] + '.' + JSON.stringify($('ERP event').first().json.body) }}",
+        "dataPropertyName": "expected", "secret": "={{ $('Config').first().json.relaySecret }}", "encoding": "hex"}, [x, y])
+    code(wf, "Verify signature", VERIFY_JS, [x + 220, y])
+    wf.link("Compute signature", "Verify signature")
+    return "Verify signature"
 
 
 def config(wf, name, pos):
@@ -210,8 +221,8 @@ w.dump("02-email-inbound.json")
 w = WF("EA 03 · ERP staff reply → WhatsApp / email", ["early-arrive", "outbound"])
 webhook(w, "ERP event", "POST", "ea-outbound", [0, 0])
 config(w, "Config", [220, 0])
-code(w, "Verify signature", VERIFY_JS, [440, 0])
-if_equals(w, "WhatsApp?", "={{ $json.data.channel }}", "WHATSAPP", [660, 0])
+verify(w, [440, 0])
+if_equals(w, "WhatsApp?", "={{ $json.data.channel }}", "WHATSAPP", [880, 0])
 code(w, "Build WhatsApp", """// Inside the 24-hour window: free text. Outside it Meta only accepts an approved template (ea_followup_v1).
 const d = $json.data;
 const to = d.to.replace('+', '');
@@ -229,7 +240,8 @@ send_email(w, "Send email", [1100, 120])
 code(w, "Email result", """const id = $('Build email').first().json.message_id;
 return [{ json: { message_id: id, body: $json.messageId ? { status: 'SENT', external_message_id: $json.messageId } : { status: 'FAILED', error: JSON.stringify($json.error || $json).slice(0, 400) } } }];""", [1320, 120])
 http(w, "ERP: delivery status", f"{ERP}/v1/automation/messages/{{{{ $json.message_id }}}}/status", "={{ JSON.stringify($json.body) }}", [1540, 0], ERP_CRED)
-w.chain("ERP event", "Config", "Verify signature", "WhatsApp?")
+w.chain("ERP event", "Config", "Compute signature")
+w.link("Verify signature", "WhatsApp?")
 w.link("WhatsApp?", "Build WhatsApp", 0)
 w.link("WhatsApp?", "Build email", 1)
 w.chain("Build WhatsApp", "Send WhatsApp", "WhatsApp result", "ERP: delivery status")
@@ -240,7 +252,7 @@ w.dump("03-erp-outbound.json")
 w = WF("EA 04 · New task → alert the employee", ["early-arrive", "staff"])
 webhook(w, "ERP event", "POST", "ea-staff-alert", [0, 0])
 config(w, "Config", [220, 0])
-code(w, "Verify signature", VERIFY_JS, [440, 0])
+verify(w, [440, 0])
 code(w, "One item per person and channel", """// WhatsApp template ea_staff_task_v1: "مرحباً {{1}}، {{2}} — افتح المهمة: {{3}}"
 const d = $json.data;
 const link = `${$('Config').first().json.appUrl}/tasks?task=${d.task_id}`;
@@ -256,7 +268,8 @@ return out;""", [660, 0])
 if_equals(w, "WhatsApp?", "={{ $json.channel }}", "WHATSAPP", [880, 0])
 http(w, "Send WhatsApp", WA_URL, "={{ JSON.stringify($json.payload) }}", [1100, -100], WA_CRED, on_error="continueRegularOutput")
 send_email(w, "Send email", [1100, 120])
-w.chain("ERP event", "Config", "Verify signature", "One item per person and channel", "WhatsApp?")
+w.chain("ERP event", "Config", "Compute signature")
+w.chain("Verify signature", "One item per person and channel", "WhatsApp?")
 w.link("WhatsApp?", "Send WhatsApp", 0)
 w.link("WhatsApp?", "Send email", 1)
 w.dump("04-staff-alerts.json")
@@ -265,7 +278,7 @@ w.dump("04-staff-alerts.json")
 w = WF("EA 05 · RFQ → suppliers and agents", ["early-arrive", "rfq"])
 webhook(w, "ERP event", "POST", "ea-rfq-send", [0, 0])
 config(w, "Config", [220, 0])
-code(w, "Verify signature", VERIFY_JS, [440, 0])
+verify(w, [440, 0])
 code(w, "One item per recipient", """// WhatsApp template ea_rfq_v1 (business-initiated): {{1}} name, {{2}} RFQ number, {{3}} one-line summary, {{4}} reply by.
 // The supplier's reply opens the 24-hour window and comes back through workflow 01 or 02.
 const d = $json.data;
@@ -283,7 +296,8 @@ send_email(w, "Send email", [1100, 120])
 code(w, "Email result", """const built = $('WhatsApp?').all().filter(i => i.json.channel === 'EMAIL');
 return $input.all().map((r, i) => ({ json: { recipient_id: built[i].json.recipient_id, status: r.json.messageId ? 'SENT' : 'FAILED' } }));""", [1320, 120])
 http(w, "ERP: recipient status", f"{ERP}/v1/m24/spot-recipients/{{{{ $json.recipient_id }}}}/status", "={{ JSON.stringify({ status: $json.status }) }}", [1540, 0], ERP_CRED)
-w.chain("ERP event", "Config", "Verify signature", "One item per recipient", "WhatsApp?")
+w.chain("ERP event", "Config", "Compute signature")
+w.chain("Verify signature", "One item per recipient", "WhatsApp?")
 w.link("WhatsApp?", "Send WhatsApp", 0)
 w.link("WhatsApp?", "Send email", 1)
 w.chain("Send WhatsApp", "WhatsApp result", "ERP: recipient status")

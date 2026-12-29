@@ -38,7 +38,7 @@ out later, because it already owns its schema, API and events) without their cos
 - Every table has `FORCE ROW LEVEL SECURITY` with `USING` and `WITH CHECK`. Reference tables shared by all companies of a
   tenant accept `company_id IS NULL`.
 - Roles: `ea_owner` owns everything and runs migrations; `ea_app` is the API (SELECT/INSERT/UPDATE, no DELETE, no RLS bypass);
-  `ea_relay` publishes the outbox across tenants; `ea_readonly` for reporting.
+  `ea_relay` publishes the outbox across tenants through a policy that applies to it alone (no BYPASSRLS, so it works on Supabase and other managed Postgres); `ea_readonly` for reporting.
 - Append-only logs (`core.audit_log`, access logs, decisions, screening events, status events) have no UPDATE grant.
 
 ## Events

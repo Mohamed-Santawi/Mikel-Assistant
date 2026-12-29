@@ -116,6 +116,7 @@ Slash commands in `.claude/commands/`: `/new-module`, `/new-migration`, `/add-en
 - `docs/architecture.md` — system design, tenancy, events, integrations.
 - `docs/conventions.md` — naming, errors, API style, numbering.
 - `docs/roadmap.md` — build order and milestones.
+- `docs/setup-windows-supabase.md` — the developer setup in use (Windows, Supabase, n8n Cloud, no Docker).
 - `docs/automation.md` — WhatsApp/email flow, decisions, routing, events; `n8n/README.md` — n8n setup and Meta templates.
 - `docs/adr/` — decisions and why.
 - `docs/brand/README.md` — colours and UI rules.

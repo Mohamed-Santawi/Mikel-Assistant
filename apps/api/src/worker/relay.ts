@@ -1,5 +1,5 @@
 /**
- * Outbox relay (ADR 0003). Runs as ea_relay (BYPASSRLS) and delivers every module's outbox in order:
+ * Outbox relay (ADR 0003). Runs as ea_relay (reads all tenants' outbox through the relay_all policy) and delivers every module's outbox in order:
  *   - to HTTP subscribers (n8n webhooks) whose pattern matches the event name, signed with HMAC-SHA256;
  *   - published_at is set when all matching subscribers accepted it (2xx); otherwise attempts/last_error grow
  *     and the event is retried with backoff. After MAX_ATTEMPTS it stays unpublished and is reported in the log.
