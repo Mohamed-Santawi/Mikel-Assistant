@@ -5677,7 +5677,7 @@ export interface M30DocDisposals {
 export interface M30DocDocuments {
   branch_id: string | null;
   company_id: string;
-  confidentiality: string;
+  confidentiality: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string;
   /**
@@ -5687,23 +5687,29 @@ export interface M30DocDocuments {
   document_id: Generated<string>;
   expiry_date: Timestamp | null;
   file_hash: string;
-  language: string;
-  legal_hold: boolean;
+  file_name: string | null;
+  language: Generated<string>;
+  legal_hold: Generated<boolean>;
+  mime_type: string | null;
   record_id: string;
   record_type: string;
   retain_until: Timestamp;
   row_version: Generated<number>;
+  size_bytes: Int8 | null;
+  source: Generated<string>;
   /**
    * CAPTURED | CLASSIFIED | ACTIVE | SUPERSEDED | UNDER_REVIEW | DISPOSED
    */
   status: string;
+  storage_path: string | null;
   /**
    * Region of the file store; proposed list, confirm with M30 owner.
    */
   storage_region: string;
   tenant_id: string;
+  title: string | null;
   updated_at: Generated<Timestamp>;
-  version_no: number;
+  version_no: Generated<number>;
 }
 
 export interface M30DocHolds {
@@ -5795,28 +5801,35 @@ export interface M31WfApprovals {
   amount: Numeric;
   amount_base: Numeric;
   approval_id: Generated<string>;
+  approval_no: string | null;
   approval_type: string;
   branch_id: string | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
   currency: string;
-  excluded_users: string[];
-  fx_rate: Numeric;
+  current_level: Generated<number>;
+  details: Generated<Json>;
+  excluded_users: Generated<string[]>;
+  fx_rate: Generated<Numeric>;
   /**
    * Level: mode ALL | ANY, approvers, on_behalf_of, decision, time, comment, escalated; PENDING | RETURNED | APPROVED | REJECTED | SUPERSEDED | CANCELLED
    */
   levels: Json;
   matrix_version: number;
   record_id: string;
+  record_type: string | null;
   record_version: number;
   requested_by: string;
+  resolved_at: Timestamp | null;
   row_version: Generated<number>;
+  source_module: string | null;
   /**
    * Level: mode ALL | ANY, approvers, on_behalf_of, decision, time, comment, escalated; PENDING | RETURNED | APPROVED | REJECTED | SUPERSEDED | CANCELLED
    */
   status: string;
   tenant_id: string;
+  title: string | null;
   updated_at: Generated<Timestamp>;
 }
 
@@ -5840,13 +5853,13 @@ export interface M31WfDecisions {
   approval_id: string;
   at: Timestamp;
   branch_id: string | null;
-  comment: string;
+  comment: Generated<string>;
   company_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
   decision: string;
   decision_id: Generated<string>;
-  device: string;
+  device: Generated<string>;
   level: number;
   on_behalf_of: string | null;
   row_version: Generated<number>;
@@ -5863,6 +5876,8 @@ export interface M31WfDelegations {
   delegate: string;
   delegation_id: Generated<string>;
   delegator: string;
+  reason: string | null;
+  revoked_at: Timestamp | null;
   row_version: Generated<number>;
   scope: Json;
   tenant_id: string;
@@ -5872,19 +5887,24 @@ export interface M31WfDelegations {
 }
 
 export interface M31WfMatrix {
+  active: Generated<boolean>;
   approval_type: string;
   approved_by: string[];
   band_from: Numeric;
   band_to: Numeric;
-  branch: string;
+  branch: string | null;
   branch_id: string | null;
-  company: string;
+  /**
+   * Duplicate of company_id in the FRD package; kept NULL. Use company_id.
+   */
+  company: string | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   created_by: string;
   effective_from: Timestamp;
   levels: Json;
   matrix_id: Generated<string>;
+  name_ar: string | null;
   row_version: Generated<number>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -5976,6 +5996,7 @@ export interface M31WfTasks {
    * OPEN | IN_PROGRESS | WAITING | DONE | CANCELLED
    */
   escalated: Generated<boolean>;
+  escalated_at: Timestamp | null;
   owner_user_id: string | null;
   /**
    * CRITICAL | HIGH | NORMAL | LOW

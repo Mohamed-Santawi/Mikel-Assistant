@@ -56,6 +56,11 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
                   فتح المحادثة ←
                 </Link>
               )}
+              {t.record_type === 'APPROVAL' && (
+                <Link href={`/approvals/${t.record_id}`} className="text-xs text-orange">
+                  فتح طلب الموافقة ←
+                </Link>
+              )}
               {t.record_type === 'spot_requests' && (
                 <Link href={`/rfqs/${t.record_id}`} className="text-xs text-orange">
                   فتح طلب عرض السعر ←
@@ -71,6 +76,11 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
             </td>
             <td className="px-4 py-3">
               <Badge v={t.status} />
+              {t.escalated && (
+                <div className="mt-1">
+                  <Badge v="ESCALATED" label="متأخرة — اتصعّدت" />
+                </div>
+              )}
             </td>
             <td className="px-4 py-3">
               <div className="flex gap-1">

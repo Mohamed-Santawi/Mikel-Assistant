@@ -53,6 +53,12 @@ export function Stat({
 
 const TONE: Record<string, string> = {
   OPEN: 'bg-orange/15 text-orange',
+  PENDING_APPROVAL: 'bg-orange/15 text-orange',
+  RETURNED: 'bg-orange/15 text-orange',
+  APPROVED: 'bg-emerald-100 text-emerald-700',
+  REJECTED: 'bg-red-100 text-red-700',
+  ESCALATED: 'bg-red-100 text-red-700',
+  SUPERSEDED: 'bg-mist/20 text-navy-700',
   WAITING_STAFF: 'bg-orange/15 text-orange',
   REQUESTED: 'bg-orange/15 text-orange',
   HIGH: 'bg-red-100 text-red-700',

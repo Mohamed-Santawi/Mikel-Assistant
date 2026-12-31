@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { withTenant, type DB, type Kysely, type TenantContext, type Tx } from '@ea/db';
 import { DB_TOKEN } from '../../platform/db/db.module';
 import { nextNumber, claimIdempotencyKey } from '../../platform/db/numbering';
@@ -8,6 +8,7 @@ import { writeEvent } from '../../platform/outbox/outbox';
 import { assertTransition, allowedTargets } from '../../platform/state/state-machine';
 import { M01_AIR_FREIGHT_JOBS } from '../../generated/state-machines';
 import { CoreService } from '../core/core.service';
+import { ApprovalsService } from '../m31-workflow/approvals.service';
 import { ACTIVE_EXCLUDED, type ShipmentSummary } from '../shipment-summary';
 
 export interface CreateAirJob {
@@ -45,11 +46,16 @@ const EVENT_FOR: Record<string, string> = {
 };
 const half = (n: number) => Math.ceil(n * 2) / 2;
 
+/** Cancelling after booking needs the Air Freight Manager's approval (FR-AF-016). */
+export const CANCEL_APPROVAL = 'AF_JOB_CANCEL';
+const CANCEL_NEEDS_APPROVAL = ['BOOKED', 'RECEIVED'];
+
 @Injectable()
-export class AirJobsService {
+export class AirJobsService implements OnModuleInit {
   constructor(
     @Inject(DB_TOKEN) private readonly db: Kysely<DB>,
     private readonly core: CoreService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   create(ctx: TenantContext, b: CreateAirJob, key: string) {
@@ -172,68 +178,143 @@ export class AirJobsService {
     });
   }
 
-  /** FRD state table M01 (generated). Guards from the FRD that this phase enforces: credit hold, cancel reason. */
-  transition(ctx: TenantContext, id: string, b: { to: string; reason?: string; at?: string; row_version: number }) {
-    return withTenant(this.db, ctx, async (tx) => {
-      const job = await tx
-        .selectFrom('m01.air_freight_jobs')
-        .selectAll()
-        .where('job_id', '=', id)
-        .forUpdate()
-        .executeTakeFirst();
-      if (!job) throw new AppError(404, 'AF-E404', 'Job not found.', 'الشحنة غير موجودة.');
-      if (job.row_version !== b.row_version)
-        throw new AppError(412, 'GEN-E412', 'The job changed; reload it.', 'الشحنة اتعدلت، حدّث الصفحة.');
-      const edge = assertTransition(M01_AIR_FREIGHT_JOBS, job.status, b.to);
-      if (b.to === 'BOOKED' && job.credit_hold)
+  onModuleInit() {
+    // the last approval level runs the cancellation, in the same transaction as the decision
+    this.approvals.onApproved(CANCEL_APPROVAL, async (tx, ctx, a) => {
+      const job = await this.lockTx(tx, a.record_id);
+      if (job.row_version !== a.record_version) {
         throw new AppError(
           409,
-          'AF-E021',
-          'Credit hold: booking is blocked until credit approves.',
-          'الشحنة موقوفة ائتمانياً؛ لا يمكن الحجز قبل موافقة الائتمان.',
+          'AF-E024',
+          'The job changed after the cancel request; ask again.',
+          'الشحنة اتعدلت بعد طلب الإلغاء؛ اطلب الإلغاء من جديد.',
         );
-      if (b.to === 'CANCELLED' && !b.reason)
-        throw new AppError(422, 'AF-E022', 'A cancel reason is required.', 'سبب الإلغاء مطلوب.', 'reason');
-      const at = b.at ? new Date(b.at) : new Date();
-      const times =
-        b.to === 'DEPARTED'
-          ? { atd: at }
-          : b.to === 'ARRIVED'
-            ? { ata: at }
-            : b.to === 'DELIVERED'
-              ? { delivered_at: at }
-              : {};
-      const upd = await tx
-        .updateTable('m01.air_freight_jobs')
-        .set({
-          status: b.to,
-          ...times,
-          cancel_reason: b.to === 'CANCELLED' ? b.reason! : job.cancel_reason,
-          updated_at: new Date(),
-          row_version: job.row_version + 1,
-        })
-        .where('job_id', '=', id)
-        .returningAll()
-        .executeTakeFirstOrThrow();
-      await audit(tx, ctx, {
-        module: 'M01',
-        table: 'air_freight_jobs',
-        recordId: id,
-        action: 'TRANSITION',
-        old: { status: job.status },
-        new: { status: b.to, ...times },
-        reason: b.reason ?? edge.rules,
-      });
-      await writeEvent(
-        tx,
-        'm01',
-        ctx,
-        EVENT_FOR[b.to] ?? `af.job.${b.to.toLowerCase()}`,
-        { job_id: id, job_no: job.job_no, customer_id: job.customer_id, from: job.status, to: b.to, at },
-        { correlationId: id },
-      );
-      return { ...upd, allowed_transitions: allowedTargets(M01_AIR_FREIGHT_JOBS, upd.status) };
+      }
+      const d = a.details as { reason?: string };
+      await this.applyTx(tx, ctx, job, { to: 'CANCELLED', reason: `${d.reason ?? ''} (${a.approval_no})` });
     });
+  }
+
+  /** FRD state table M01 (generated). Guards enforced: credit hold, cancel reason, AFM approval to cancel after booking. */
+  transition(
+    ctx: TenantContext,
+    id: string,
+    b: { to: string; reason?: string; at?: string; row_version: number; approval_id?: string },
+  ) {
+    return withTenant(this.db, ctx, async (tx) => {
+      const job = await this.lockTx(tx, id);
+      if (job.row_version !== b.row_version)
+        throw new AppError(412, 'GEN-E412', 'The job changed; reload it.', 'الشحنة اتعدلت، حدّث الصفحة.');
+      if (b.to === 'CANCELLED' && CANCEL_NEEDS_APPROVAL.includes(job.status)) {
+        if (!b.approval_id) {
+          throw new AppError(
+            409,
+            'AF-E023',
+            'After booking, cancelling needs the Air Freight Manager approval: send a cancel request.',
+            'إلغاء الشحنة بعد الحجز محتاج موافقة مدير الشحن الجوي: ابعت طلب إلغاء.',
+          );
+        }
+        await this.approvals.assertApprovedTx(tx, b.approval_id, CANCEL_APPROVAL, id);
+      }
+      return this.applyTx(tx, ctx, job, b);
+    });
+  }
+
+  /** Starts the approval for cancelling a booked job; the job is cancelled when the last level approves. */
+  requestCancel(ctx: TenantContext, id: string, b: { reason: string; row_version: number }) {
+    return withTenant(this.db, ctx, async (tx) => {
+      const job = await this.lockTx(tx, id);
+      if (job.row_version !== b.row_version)
+        throw new AppError(412, 'GEN-E412', 'The job changed; reload it.', 'الشحنة اتعدلت، حدّث الصفحة.');
+      assertTransition(M01_AIR_FREIGHT_JOBS, job.status, 'CANCELLED');
+      if (!CANCEL_NEEDS_APPROVAL.includes(job.status)) {
+        throw new AppError(
+          422,
+          'AF-E025',
+          'This job can be cancelled directly.',
+          'الشحنة دي ينفع تتلغي على طول من غير موافقة.',
+        );
+      }
+      return this.approvals.requestTx(tx, ctx, {
+        approval_type: CANCEL_APPROVAL,
+        source_module: 'M01',
+        record_type: 'AIR_JOB',
+        record_id: id,
+        record_version: job.row_version,
+        amount: 0,
+        title: `إلغاء الشحنة ${job.job_no}`,
+        details: { reason: b.reason, job_no: job.job_no, status: job.status },
+      });
+    });
+  }
+
+  private async lockTx(tx: Tx, id: string) {
+    const job = await tx
+      .selectFrom('m01.air_freight_jobs')
+      .selectAll()
+      .where('job_id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!job) throw new AppError(404, 'AF-E404', 'Job not found.', 'الشحنة غير موجودة.');
+    return job;
+  }
+
+  private async applyTx(
+    tx: Tx,
+    ctx: TenantContext,
+    job: Awaited<ReturnType<AirJobsService['lockTx']>>,
+    b: { to: string; reason?: string; at?: string },
+  ) {
+    const id = job.job_id;
+    const edge = assertTransition(M01_AIR_FREIGHT_JOBS, job.status, b.to);
+    if (b.to === 'BOOKED' && job.credit_hold)
+      throw new AppError(
+        409,
+        'AF-E021',
+        'Credit hold: booking is blocked until credit approves.',
+        'الشحنة موقوفة ائتمانياً؛ لا يمكن الحجز قبل موافقة الائتمان.',
+      );
+    if (b.to === 'CANCELLED' && !b.reason)
+      throw new AppError(422, 'AF-E022', 'A cancel reason is required.', 'سبب الإلغاء مطلوب.', 'reason');
+    const at = b.at ? new Date(b.at) : new Date();
+    const times =
+      b.to === 'DEPARTED'
+        ? { atd: at }
+        : b.to === 'ARRIVED'
+          ? { ata: at }
+          : b.to === 'DELIVERED'
+            ? { delivered_at: at }
+            : {};
+    const upd = await tx
+      .updateTable('m01.air_freight_jobs')
+      .set({
+        status: b.to,
+        ...times,
+        cancel_reason: b.to === 'CANCELLED' ? b.reason! : job.cancel_reason,
+        updated_at: new Date(),
+        row_version: job.row_version + 1,
+      })
+      .where('job_id', '=', id)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+    await audit(tx, ctx, {
+      module: 'M01',
+      table: 'air_freight_jobs',
+      recordId: id,
+      action: 'TRANSITION',
+      old: { status: job.status },
+      new: { status: b.to, ...times },
+      reason: b.reason ?? edge.rules,
+    });
+    await writeEvent(
+      tx,
+      'm01',
+      ctx,
+      EVENT_FOR[b.to] ?? `af.job.${b.to.toLowerCase()}`,
+      { job_id: id, job_no: job.job_no, customer_id: job.customer_id, from: job.status, to: b.to, at },
+      { correlationId: id },
+    );
+    return { ...upd, allowed_transitions: allowedTargets(M01_AIR_FREIGHT_JOBS, upd.status) };
   }
 
   /** Jobs of this customer matching a job number or a master/house AWB number; or its active jobs when ref is empty. */

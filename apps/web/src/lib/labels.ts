@@ -62,3 +62,27 @@ export const fmtDate = (d?: string | null) =>
     : '—';
 export const fmtDay = (d?: string | null) =>
   d ? new Date(d).toLocaleDateString('ar-SA-u-nu-latn', { dateStyle: 'medium', timeZone: 'Asia/Riyadh' }) : '—';
+
+export const APPROVAL_AR: Record<string, string> = {
+  PENDING: 'بانتظار الموافقة',
+  APPROVED: 'موافَق عليه',
+  REJECTED: 'مرفوض',
+  RETURNED: 'مُعاد للتعديل',
+  SUPERSEDED: 'استُبدل بطلب أحدث',
+  CANCELLED: 'مسحوب',
+};
+export const DECISION_AR: Record<string, string> = { APPROVED: 'وافق', REJECTED: 'رفض', RETURNED: 'رجّعه للتعديل' };
+export const APPROVAL_TYPE_AR: Record<string, string> = { AF_JOB_CANCEL: 'إلغاء شحنة جوية بعد الحجز' };
+export const DOC_CLASS_AR: Record<string, string> = {
+  SHIPMENT: 'مستند شحن',
+  ACCOUNTING_TAX: 'محاسبي / ضريبي',
+  CONTRACT: 'عقد',
+  CORRESPONDENCE: 'مراسلات',
+  LICENCE: 'ترخيص',
+  PERSONNEL: 'موظفين',
+  WORKING: 'مسودة عمل',
+};
+export const fmtSize = (b?: number | string | null) => {
+  const n = Number(b ?? 0);
+  return n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+};

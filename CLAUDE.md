@@ -13,7 +13,8 @@ plus the **WhatsApp / email automation** the client asked for first (`docs/autom
 
 Built so far (see `docs/roadmap.md`): core (me, branches), M31 queues and tasks, M23 customers and contacts, M25 suppliers
 and contacts, M24 RFQs and offers, M27 queries, M01 air jobs with the FRD state machine, read models for M02/M03/M20,
-M35 conversations and the automation engine, dashboard, outbox relay, web app (12 screens).
+M35 conversations and the automation engine, dashboard, outbox relay, sign-in with users and roles, M31 approvals
+(matrix, delegation, separation of duties) and escalation, M30 documents in private storage, web app (15 screens).
 
 ## Talking to the user
 
@@ -100,7 +101,8 @@ Reference implementation: `apps/api/src/modules/m23-sales/customers/`.
 
 Platform helpers to use (never re-implement): `withTenant` (`@ea/db`), `writeEvent` (outbox), `audit`, `nextNumber` and
 `claimIdempotencyKey` (`platform/db/numbering.ts`), `assertTransition` + generated machines, `parse` (zod → bilingual 422),
-`TasksService.createTx` (task + assignee + staff alert), `core.secure_table()` in SQL for every new table.
+`TasksService.createTx` (task + assignee + staff alert), `ApprovalsService.requestTx` + `onApproved` (approvals),
+`DocumentsService.upload` (files), `core.secure_table()` in SQL for every new table.
 
 Slash commands in `.claude/commands/`: `/new-module`, `/new-migration`, `/add-endpoint`, `/review-frd`, `/check-rls`.
 

@@ -11,6 +11,7 @@ import { M24Module } from './modules/m24-pricing/m24.module';
 import { M25Module } from './modules/m25-procurement/m25.module';
 import { M27Module } from './modules/m27-portal/m27.module';
 import { M31Module } from './modules/m31-workflow/m31.module';
+import { M30Module } from './modules/m30-documents/m30.module';
 import { M35Module } from './modules/m35-automation/m35.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 
@@ -21,6 +22,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     AuthModule,
     CoreModule,
     M31Module,
+    M30Module,
     M23Module,
     M25Module,
     M24Module,

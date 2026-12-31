@@ -126,6 +126,17 @@ try {
       [userId, c],
     );
   }
+  // default approval route so the ERP works on day one (editable in Settings → approval matrix)
+  for (const c of ids) {
+    await db.query(
+      `INSERT INTO m31.wf_matrix (version, approval_type, name_ar, band_from, band_to, levels, effective_from, approved_by,
+                                  tenant_id, company_id, created_by)
+       SELECT 1, 'AF_JOB_CANCEL', 'إلغاء شحنة جوية بعد الحجز', 0, 999999999999, '[{"role":"AFM"}]', current_date,
+              ARRAY[$1::uuid], $2, $3, $1
+       WHERE NOT EXISTS (SELECT 1 FROM m31.wf_matrix WHERE approval_type = 'AF_JOB_CANCEL' AND company_id = $3)`,
+      [userId, tenant, c],
+    );
+  }
   await db.query('COMMIT');
   console.log(`✔ ${email} is system administrator (ADM) in ${ids.length} compan${ids.length === 1 ? 'y' : 'ies'}`);
   console.log('  Sign in at the web app with this e-mail and password.');

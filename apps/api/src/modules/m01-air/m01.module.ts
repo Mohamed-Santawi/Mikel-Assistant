@@ -4,6 +4,7 @@ import type { TenantContext } from '@ea/db';
 import { Tenant } from '../../platform/context/tenant.decorator';
 import { parse, requireKey } from '../../platform/http/zod';
 import { AirJobsService } from './air-jobs.service';
+import { M31Module } from '../m31-workflow/m31.module';
 
 const Iata = z.string().regex(/^[A-Za-z]{3}$/, 'IATA airport code');
 const CreateAirJob = z.object({
@@ -37,7 +38,9 @@ const Transition = z.object({
   reason: z.string().max(300).optional(),
   at: z.string().datetime({ offset: true }).optional(),
   row_version: z.number().int(),
+  approval_id: z.string().uuid().optional(),
 });
+const CancelRequest = z.object({ reason: z.string().min(3).max(300), row_version: z.number().int() });
 
 @Controller('v1/m01/air-freight-jobs')
 class AirJobsController {
@@ -57,8 +60,18 @@ class AirJobsController {
   transition(@Tenant() ctx: TenantContext, @Param('job_id', ParseUUIDPipe) id: string, @Body() b: unknown) {
     return this.svc.transition(ctx, id, parse(Transition, b));
   }
+  @Post(':job_id/cancel-requests')
+  @HttpCode(201)
+  cancelRequest(@Tenant() ctx: TenantContext, @Param('job_id', ParseUUIDPipe) id: string, @Body() b: unknown) {
+    return this.svc.requestCancel(ctx, id, parse(CancelRequest, b));
+  }
 }
 
 /** M01 Air Freight: jobs and their state machine (more entities — bookings, AWB, DG — in milestone 3). */
-@Module({ controllers: [AirJobsController], providers: [AirJobsService], exports: [AirJobsService] })
+@Module({
+  imports: [M31Module],
+  controllers: [AirJobsController],
+  providers: [AirJobsService],
+  exports: [AirJobsService],
+})
 export class M01Module {}

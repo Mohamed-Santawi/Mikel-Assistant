@@ -2,7 +2,7 @@
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { api, ApiError, simulateInbound } from '@/lib/api';
+import { api, apiForm, ApiError, simulateInbound } from '@/lib/api';
 
 const s = (f: FormData, k: string) => {
   const v = f.get(k);
@@ -281,4 +281,116 @@ export async function setUserStatus(f: FormData) {
     fail('/users', e);
   }
   revalidatePath('/users');
+}
+
+// ---------------------------------------------------------------- approvals (M31)
+export async function decideApproval(id: string, f: FormData) {
+  try {
+    await api(`/v1/m31/wf-approvals/${id}/decisions`, {
+      method: 'POST',
+      body: { decision: s(f, 'decision'), comment: s(f, 'comment'), row_version: n(f, 'row_version') },
+    });
+  } catch (e) {
+    fail(`/approvals/${id}`, e);
+  }
+  revalidatePath(`/approvals/${id}`);
+}
+export async function cancelApproval(id: string, f: FormData) {
+  try {
+    await api(`/v1/m31/wf-approvals/${id}/cancel`, {
+      method: 'POST',
+      body: { reason: s(f, 'reason'), row_version: n(f, 'row_version') },
+    });
+  } catch (e) {
+    fail(`/approvals/${id}`, e);
+  }
+  revalidatePath(`/approvals/${id}`);
+}
+export async function resubmitApproval(id: string, f: FormData) {
+  try {
+    await api(`/v1/m31/wf-approvals/${id}/resubmit`, { method: 'POST', body: { row_version: n(f, 'row_version') } });
+  } catch (e) {
+    fail(`/approvals/${id}`, e);
+  }
+  revalidatePath(`/approvals/${id}`);
+}
+export async function requestAirJobCancel(id: string, f: FormData) {
+  let approvalId = '';
+  try {
+    const a = await api(`/v1/m01/air-freight-jobs/${id}/cancel-requests`, {
+      method: 'POST',
+      body: { reason: s(f, 'reason'), row_version: n(f, 'row_version') },
+    });
+    approvalId = a.approval_id;
+  } catch (e) {
+    fail(`/shipments/${id}`, e);
+  }
+  redirect(`/approvals/${approvalId}`);
+}
+export async function addMatrix(f: FormData) {
+  try {
+    await api('/v1/m31/wf-matrix', {
+      method: 'POST',
+      body: {
+        approval_type: s(f, 'approval_type'),
+        name_ar: s(f, 'name_ar'),
+        band_from: n(f, 'band_from') ?? 0,
+        band_to: n(f, 'band_to') ?? 999999999999,
+        roles: [s(f, 'role1'), s(f, 'role2'), s(f, 'role3')].filter(Boolean),
+      },
+    });
+  } catch (e) {
+    fail('/settings', e);
+  }
+  revalidatePath('/settings');
+}
+export async function deactivateMatrix(id: string) {
+  try {
+    await api(`/v1/m31/wf-matrix/${id}/deactivate`, { method: 'POST', body: {} });
+  } catch (e) {
+    fail('/settings', e);
+  }
+  revalidatePath('/settings');
+}
+export async function createDelegation(f: FormData) {
+  try {
+    await api('/v1/m31/wf-delegations', {
+      method: 'POST',
+      body: {
+        delegate: s(f, 'delegate'),
+        valid_from: new Date(`${s(f, 'valid_from')}T00:00:00+03:00`).toISOString(),
+        valid_to: new Date(`${s(f, 'valid_to')}T23:59:59+03:00`).toISOString(),
+        reason: s(f, 'reason'),
+      },
+    });
+  } catch (e) {
+    fail('/approvals?box=delegations', e);
+  }
+  revalidatePath('/approvals');
+}
+export async function revokeDelegation(id: string) {
+  try {
+    await api(`/v1/m31/wf-delegations/${id}/revoke`, { method: 'POST', body: {} });
+  } catch (e) {
+    fail('/approvals?box=delegations', e);
+  }
+  revalidatePath('/approvals');
+}
+
+// ---------------------------------------------------------------- documents (M30)
+export async function uploadDocument(back: string, f: FormData) {
+  const file = f.get('file');
+  if (!(file instanceof File) || !file.size) fail(back, new ApiError(422, { message_ar: 'اختار ملف' }));
+  const form = new FormData();
+  for (const k of ['record_type', 'record_id', 'doc_class', 'title']) {
+    const v = s(f, k);
+    if (v) form.set(k, v);
+  }
+  form.set('file', file as File, (file as File).name);
+  try {
+    await apiForm('/v1/m30/doc-documents', form);
+  } catch (e) {
+    fail(back, e);
+  }
+  revalidatePath(back);
 }

@@ -126,6 +126,8 @@ export class TasksService {
           't.details',
           't.created_at',
           't.row_version',
+          't.escalated',
+          't.escalated_at',
           'q.code as queue_code',
           'q.name_ar as queue_name_ar',
         ])

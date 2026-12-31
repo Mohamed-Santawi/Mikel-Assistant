@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A small stand-in for Supabase Auth (GoTrue) for offline tests and demos. NOT for production.
+// A small stand-in for Supabase Auth (GoTrue) and Storage for offline tests and demos. NOT for production.
 // Same REST paths and JWT shape as Supabase: ES256 tokens, iss <url>/auth/v1, aud "authenticated".
 //
 //   node tools/auth/mock-supabase-auth.mjs [port]        (default 54321)
@@ -25,6 +25,9 @@ const jwk = { ...(await exportJWK(publicKey)), kid: 'mock-1', alg: 'ES256', use:
 const users = new Map(); // id -> { id, email, password, confirmed, banned, user_metadata }
 const refresh = new Map(); // token -> user id
 const mail = [];
+const buckets = new Set();
+const objects = new Map(); // bucket/path -> { data, mime }
+const signed = new Map(); // token -> bucket/path
 
 async function session(u) {
   const access_token = await new SignJWT({
@@ -73,12 +76,52 @@ createServer(async (req, res) => {
   const url = new URL(req.url, BASE);
   const p = url.pathname;
   let body = {};
+  let raw = Buffer.alloc(0);
   if (req.method !== 'GET') {
     const chunks = [];
     for await (const c of req) chunks.push(c);
+    raw = Buffer.concat(chunks);
     try {
-      body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+      body = JSON.parse(raw.toString() || '{}');
     } catch {}
+  }
+  // ---- storage
+  if (p.startsWith('/storage/v1/object/sign/') && req.method === 'GET') {
+    const key = signed.get(url.searchParams.get('token'));
+    const o = key && objects.get(key);
+    if (!o) return send(res, 400, { message: 'Invalid signature' });
+    res.writeHead(200, {
+      'content-type': o.mime,
+      'content-disposition': `attachment; filename="${encodeURIComponent(url.searchParams.get('download') ?? 'file')}"`,
+    });
+    return res.end(o.data);
+  }
+  if (p.startsWith('/storage/v1/')) {
+    if (req.headers.apikey !== SERVICE_KEY)
+      return send(res, 403, { statusCode: '403', message: 'service key required' });
+    if (p === '/storage/v1/bucket' && req.method === 'POST') {
+      if (buckets.has(body.id))
+        return send(res, 400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
+      buckets.add(body.id);
+      return send(res, 200, { name: body.id });
+    }
+    const sign = p.match(/^\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/);
+    if (sign && req.method === 'POST') {
+      const key = `${sign[1]}/${decodeURIComponent(sign[2])}`;
+      if (!objects.has(key)) return send(res, 404, { message: 'Object not found' });
+      const token = randomBytes(12).toString('hex');
+      signed.set(token, key);
+      return send(res, 200, { signedURL: `/object/sign/${sign[1]}/${sign[2]}?token=${token}` });
+    }
+    const put = p.match(/^\/storage\/v1\/object\/([^/]+)\/(.+)$/);
+    if (put && req.method === 'POST') {
+      if (!buckets.has(put[1])) return send(res, 404, { statusCode: '404', message: 'Bucket not found' });
+      const key = `${put[1]}/${decodeURIComponent(put[2])}`;
+      if (objects.has(key)) return send(res, 400, { statusCode: '409', message: 'The resource already exists' });
+      objects.set(key, { data: raw, mime: req.headers['content-type'] });
+      return send(res, 200, { Key: key });
+    }
+    return send(res, 404, { message: `mock storage: no route ${req.method} ${p}` });
   }
   const isService = req.headers.apikey === SERVICE_KEY;
 

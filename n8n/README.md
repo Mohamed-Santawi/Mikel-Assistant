@@ -9,7 +9,7 @@ outbox relay. All wording, routing and data access live in the ERP (`apps/api/sr
 | `01-whatsapp-inbound` | Meta webhook `GET/POST /webhook/ea-whatsapp` | Verifies the webhook, sends each message to the ERP, replies on WhatsApp, records ✓/✓✓ receipts |
 | `02-email-inbound` | IMAP (company mailbox) | Skips bounces and auto-replies, strips quoted text, sends to the ERP, replies by SMTP |
 | `03-erp-outbound` | ERP event `api.message.outbound_requested` | Sends a staff reply from the inbox (free text in the 24-hour window, template `ea_followup_v1` after it) |
-| `04-staff-alerts` | ERP event `wf.task.created` | WhatsApp template `ea_staff_task_v1` (and/or email) to the employee the task was assigned to |
+| `04-staff-alerts` | ERP events `wf.task.created` and `wf.task.escalated` | WhatsApp template `ea_staff_task_v1` (and/or email) to the employee the task was assigned to |
 | `05-rfq-send` | ERP event `prc.spot.requested` | Sends the RFQ to every supplier/agent (template `ea_rfq_v1` or email); replies come back via 01/02 |
 
 The JavaScript inside the workflows is tested against a live ERP by `tools/n8n/test_workflows.mjs` (24 checks).

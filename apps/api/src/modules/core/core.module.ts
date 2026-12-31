@@ -38,6 +38,10 @@ class CoreController {
   @Get('roles') roles() {
     return this.users.roles();
   }
+  /** Active staff names, for pickers (delegation, assignment). Any signed-in user. */
+  @Get('people') people(@Tenant() ctx: TenantContext) {
+    return this.users.people(ctx);
+  }
   @Get('users') @Roles('ADM') listUsers(@Tenant() ctx: TenantContext) {
     return this.users.list(ctx);
   }

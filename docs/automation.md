@@ -84,6 +84,9 @@ English for EN contacts. The classifier also understands Saudi phrasing (وش ص
 | `api.message.received` | M35 | conversation_id, message_id, channel, party_type, intent, routed |
 | `api.message.outbound_requested` | M35 | message_id, channel, to, subject, text, language, whatsapp_window_open, template |
 | `wf.task.created` / `wf.task.<status>` | M31 | task, queue, owner, alert_text, notify[{name, mobile, email}] |
+| `wf.task.escalated` | M31 | same shape as `wf.task.created`; notify = queue leads (or OPM/ADM); `subject` for e-mail |
+| `wf.approval.requested` / `.level_approved` / `.approved` / `.rejected` / `.returned` / `.cancelled` | M31 | approval_id, approval_no, approval_type, record_id, level, decision, comment |
+| `doc.document.stored` | M30 | document_id, record_type, record_id, doc_class, file_name, source |
 | `prc.spot.requested` | M24 | spot_id, rfq_no, mode, lane, due_at, recipients[{recipient_id, channel, to, language, subject, text, summary}] |
 | `prc.spot.responded` / `prc.spot.answered` | M24 | spot_id, rfq_no, response_id, supplier_id, amount, currency |
 

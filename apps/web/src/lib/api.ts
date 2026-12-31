@@ -72,6 +72,17 @@ async function headers(extra: Record<string, string> = {}): Promise<Record<strin
   };
 }
 
+/** multipart upload (documents); the browser's File goes through the server action to the API. */
+export async function apiForm<T = any>(path: string, form: FormData): Promise<T> {
+  const h = await headers();
+  delete h['content-type']; // fetch sets the multipart boundary
+  const res = await fetch(API + path, { method: 'POST', headers: h, body: form, cache: 'no-store' });
+  const json = await res.json().catch(() => ({}));
+  if (AUTH_MODE === 'supabase' && res.status === 401) redirect('/login?expired=1');
+  if (!res.ok) throw new ApiError(res.status, json);
+  return json as T;
+}
+
 export async function api<T = any>(
   path: string,
   init: { method?: string; body?: unknown; idempotent?: boolean } = {},

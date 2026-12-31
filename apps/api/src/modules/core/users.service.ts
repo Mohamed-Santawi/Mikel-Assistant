@@ -37,6 +37,18 @@ export class UsersService {
       .then((items) => ({ items }));
   }
 
+  people(ctx: TenantContext) {
+    return withTenant(this.db, ctx, async (tx) => ({
+      items: await tx
+        .selectFrom('core.users')
+        .select(['user_id', 'display_name'])
+        .where('kind', '=', 'STAFF')
+        .where('status', '=', 'ACTIVE')
+        .orderBy('display_name')
+        .execute(),
+    }));
+  }
+
   list(ctx: TenantContext) {
     return withTenant(this.db, ctx, async (tx) => {
       const users = await tx
