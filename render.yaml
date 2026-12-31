@@ -1,0 +1,43 @@
+# Render Blueprint: API + outbox relay in one web service (RELAY_IN_API=true).
+# Render → New → Blueprint → pick this repo. Fill the variables marked sync: false when Render asks.
+services:
+  - type: web
+    name: early-arrive-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: >-
+      NODE_ENV=development npx --yes pnpm@10.28.0 install --frozen-lockfile &&
+      npx --yes pnpm@10.28.0 --filter @ea/db build &&
+      npx --yes pnpm@10.28.0 --filter @ea/api build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_PROVIDER
+        value: supabase
+      - key: AUTH_DEV_BYPASS
+        value: "false"
+      - key: RELAY_IN_API
+        value: "true"
+      - key: RELAY_INTERVAL_MS
+        value: "2000"
+      - key: RELAY_SIGNING_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_RELAY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: INTEGRATION_CLIENTS
+        sync: false
+      - key: EVENT_WEBHOOKS
+        value: "[]"

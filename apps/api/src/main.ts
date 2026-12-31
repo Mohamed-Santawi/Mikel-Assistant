@@ -13,5 +13,7 @@ async function bootstrap() {
   await app.register(helmet);
   app.enableShutdownHooks();
   await app.listen(env.PORT, '0.0.0.0');
+  // one service instead of two on small hosting plans (Render free tier): the outbox relay runs in this process
+  if (process.env.RELAY_IN_API === 'true') (await import('./worker/relay')).startRelay();
 }
 void bootstrap();

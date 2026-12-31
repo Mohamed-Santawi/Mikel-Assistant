@@ -87,7 +87,8 @@ export async function tick(): Promise<number> {
   return sent;
 }
 
-if (require.main === module) {
+/** Starts the delivery loop. Runs on its own (pnpm relay) or inside the API when RELAY_IN_API=true. */
+export function startRelay() {
   if (!process.env.DATABASE_URL_RELAY) throw new Error('DATABASE_URL_RELAY is not set');
   console.log(`[relay] ${subs.length} subscriber(s), every ${interval} ms`);
   let busy = false;
@@ -97,8 +98,12 @@ if (require.main === module) {
     try {
       const n = await tick();
       if (n) console.log(`[relay] delivered ${n}`);
+    } catch (err) {
+      console.error('[relay]', String(err)); // e.g. database unreachable: try again next tick
     } finally {
       busy = false;
     }
   }, interval);
 }
+
+if (require.main === module) startRelay();
