@@ -23,7 +23,7 @@ IMAP_CRED = {"imap": {"id": "ea-imap", "name": "EA mailbox IMAP"}}
 CONFIG_JS = """// Edit these values once per environment.
 return [{ json: {
   erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n
-  waGraphVersion: 'v21.0',
+  waGraphVersion: 'v25.0',
   waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',
   waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings
   relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay

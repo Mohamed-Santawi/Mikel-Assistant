@@ -25,7 +25,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Edit these values once per environment.\nreturn [{ json: {\n  erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n\n  waGraphVersion: 'v21.0',\n  waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',\n  waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings\n  relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay\n  fromEmail: 'Early Arrive <ops@early-arrive.example>',\n  appUrl: 'http://localhost:3001',      // web app, for links in staff alerts\n} }];"
+        "jsCode": "// Edit these values once per environment.\nreturn [{ json: {\n  erpUrl: 'http://api:3000',            // ERP API base URL as seen from n8n\n  waGraphVersion: 'v25.0',\n  waPhoneNumberId: 'REPLACE_PHONE_NUMBER_ID',\n  waVerifyToken: 'REPLACE_VERIFY_TOKEN', // same value as in the Meta app webhook settings\n  relaySecret: 'REPLACE_RELAY_SIGNING_SECRET', // = RELAY_SIGNING_SECRET of the ERP relay\n  fromEmail: 'Early Arrive <ops@early-arrive.example>',\n  appUrl: 'http://localhost:3001',      // web app, for links in staff alerts\n} }];"
       },
       "id": "0f6c900f-dfa8-5f79-87a1-d864134edc7f",
       "name": "Config",
