@@ -68,12 +68,12 @@ export default async function Customers({ searchParams }: { searchParams: Promis
       </Card>
       <Table head={['الكود', 'الاسم', 'الدولة', 'الدفع', 'الحالة']}>
         {data.items.map((c: any) => (
-          <tr key={c.customer_id}>
+          <tr key={c.customer_id} className="relative cursor-pointer hover:bg-sand/60">
             <td className="px-4 py-3" dir="ltr">
               {c.customer_code}
             </td>
             <td className="px-4 py-3">
-              <Link href={`/customers/${c.customer_id}`} className="font-medium hover:text-orange">
+              <Link href={`/customers/${c.customer_id}`} className="font-medium hover:text-orange after:absolute after:inset-0 after:content-['']">
                 {c.legal_name_ar}
               </Link>
               <div className="text-xs text-navy-700" dir="ltr">

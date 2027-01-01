@@ -40,9 +40,9 @@ export default async function Rfqs({ searchParams }: { searchParams: Promise<{ e
       </Card>
       <Table head={['الرقم', 'النوع', 'المسار', 'المستلمون', 'العروض', 'آخر موعد', 'الحالة']} empty="لا توجد طلبات بعد">
         {data.items.map((r: any) => (
-          <tr key={r.spot_id}>
+          <tr key={r.spot_id} className="relative cursor-pointer hover:bg-sand/60">
             <td className="px-4 py-3">
-              <Link href={`/rfqs/${r.spot_id}`} className="font-medium hover:text-orange" dir="ltr">
+              <Link href={`/rfqs/${r.spot_id}`} className="font-medium hover:text-orange after:absolute after:inset-0 after:content-['']" dir="ltr">
                 {r.rfq_no}
               </Link>
             </td>

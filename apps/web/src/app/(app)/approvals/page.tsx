@@ -46,9 +46,9 @@ async function List({ box }: { box: string }) {
   return (
     <Table head={['الطلب', 'النوع', 'مقدم الطلب', 'المستوى', 'الحالة', 'التاريخ']} empty="مفيش طلبات هنا">
       {data.items.map((a: any) => (
-        <tr key={a.approval_id} className="border-t border-mist/20">
+        <tr key={a.approval_id} className="relative cursor-pointer border-t border-mist/20 hover:bg-sand/60">
           <td className="px-4 py-3">
-            <Link href={`/approvals/${a.approval_id}`} className="font-medium text-orange">
+            <Link href={`/approvals/${a.approval_id}`} className="font-medium text-orange after:absolute after:inset-0 after:content-['']">
               {a.approval_no}
             </Link>
             <div className="text-xs">

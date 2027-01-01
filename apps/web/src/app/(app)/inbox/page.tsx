@@ -31,10 +31,14 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
       </div>
       <Table head={['القناة', 'الطرف', 'النوع', 'آخر رسالة', 'الموضوع', 'الحالة', 'الوقت']} empty="لا توجد محادثات">
         {data.items.map((c: any) => (
-          <tr key={c.conversation_id} className="hover:bg-sand/60">
+          <tr key={c.conversation_id} className="relative cursor-pointer hover:bg-sand/60">
             <td className="px-4 py-3">{c.channel === 'WHATSAPP' ? '🟢 واتساب' : '✉️ إيميل'}</td>
             <td className="px-4 py-3">
-              <Link href={`/inbox/${c.conversation_id}`} className="font-medium hover:text-orange">
+              {/* the link covers the whole row (after:inset-0), so a click anywhere on it opens the conversation */}
+              <Link
+                href={`/inbox/${c.conversation_id}`}
+                className="font-medium after:absolute after:inset-0 after:content-[''] hover:text-orange"
+              >
                 <bdi>{c.display_name ?? c.external_party}</bdi>
               </Link>
               <div className="text-xs text-navy-700" dir="ltr">

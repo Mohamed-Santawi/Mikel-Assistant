@@ -74,9 +74,9 @@ export default async function Shipments({ searchParams }: { searchParams: Promis
       </Card>
       <Table head={['رقم الشحنة', 'العميل', 'المسار', 'القطع', 'الوزن المحتسب', 'الوصول المتوقع', 'الحالة']}>
         {jobs.items.map((j: any) => (
-          <tr key={j.job_id}>
+          <tr key={j.job_id} className="relative cursor-pointer hover:bg-sand/60">
             <td className="px-4 py-3">
-              <Link href={`/shipments/${j.job_id}`} className="font-medium hover:text-orange" dir="ltr">
+              <Link href={`/shipments/${j.job_id}`} className="font-medium hover:text-orange after:absolute after:inset-0 after:content-['']" dir="ltr">
                 {j.job_no}
               </Link>
             </td>
