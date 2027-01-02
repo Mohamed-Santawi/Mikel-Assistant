@@ -1,3 +1,4 @@
+import { FlaskConical } from 'lucide-react';
 import { Button, Card, Field, PageTitle, Select } from '@/components/ui';
 import { simulate } from '@/app/actions';
 
@@ -23,6 +24,7 @@ export default async function Simulator({
   return (
     <>
       <PageTitle
+        icon={FlaskConical}
         title="تجربة رسالة واتساب / إيميل"
         sub="يرسل للنظام نفس اللي يرسله n8n لما تصل رسالة حقيقية — مفيد للعرض على العميل قبل ربط واتساب"
       />
@@ -42,7 +44,7 @@ export default async function Simulator({
             <Field label="من (رقم أو إيميل)" name="from" required defaultValue={from ?? '+966501110001'} dir="ltr" />
             <Field label="العنوان (للإيميل)" name="subject" />
             <Field label="الرسالة" name="text">
-              <textarea name="text" required rows={4} className="w-full rounded-lg border border-mist/50 p-3 text-sm" />
+              <textarea name="text" required rows={4} className="w-full rounded-lg border border-sand-200 p-3 text-sm outline-none transition focus:border-orange focus:ring-3 focus:ring-orange/15" />
             </Field>
             <Button name="send" value="1">
               إرسال

@@ -1,3 +1,4 @@
+import { Plane } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Badge, Button, Card, ErrorNote, Field, PageTitle, Select, Table } from '@/components/ui';
@@ -16,8 +17,9 @@ export default async function Shipments({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageTitle
-        title="الشحنات الجوية (M01)"
-        sub="الحالات والانتقالات من جدول الحالات في الـ FRD؛ كل تغيير يُسجل ويُرسل حدث للنظام"
+        icon={Plane}
+        title="الشحنات الجوية"
+        sub="كل شحنة تمشي على مراحل واضحة من الحجز للتسليم، وكل تغيير يتسجّل باسم اللي عمله"
       />
       <ErrorNote error={error} />
       <Card className="mb-6">

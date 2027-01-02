@@ -1,3 +1,4 @@
+import { FileQuestion } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Badge, Button, Card, ErrorNote, Field, PageTitle, Select, Table } from '@/components/ui';
@@ -12,7 +13,8 @@ export default async function Rfqs({ searchParams }: { searchParams: Promise<{ e
   return (
     <>
       <PageTitle
-        title="طلبات عروض الأسعار (RFQ)"
+        icon={FileQuestion}
+        title="طلبات عروض الأسعار"
         sub="تُرسل تلقائياً لكل مورد ووكيل مسجل لهذا النوع من الشحن، على الواتساب أو الإيميل، وتُقرأ ردودهم تلقائياً"
       />
       <ErrorNote error={error} />

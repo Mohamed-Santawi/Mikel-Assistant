@@ -22,6 +22,7 @@ export default async function Approval({
   return (
     <>
       <PageTitle
+        back={{ href: '/approvals', label: 'الموافقات' }}
         title={a.approval_no}
         sub={APPROVAL_TYPE_AR[a.approval_type] ?? a.approval_type}
         action={<Badge v={a.status === 'PENDING' ? 'PENDING_APPROVAL' : a.status} label={APPROVAL_AR[a.status]} />}

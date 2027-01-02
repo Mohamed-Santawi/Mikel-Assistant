@@ -1,3 +1,4 @@
+import { Building2 } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Badge, Button, Card, ErrorNote, Field, PageTitle, Select, Table } from '@/components/ui';
@@ -11,7 +12,8 @@ export default async function Customers({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageTitle
-        title="العملاء (M23)"
+        icon={Building2}
+        title="العملاء"
         sub="أرقام جهات الاتصال هنا هي اللي يتعرف عليها النظام في الواتساب والإيميل"
         action={
           <form className="flex gap-2">

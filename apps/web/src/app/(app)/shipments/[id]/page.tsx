@@ -45,7 +45,7 @@ export default async function Job({
   ];
   return (
     <>
-      <PageTitle title={j.job_no} sub="شحنة جوية" action={<Badge v={j.status} />} />
+      <PageTitle back={{ href: '/shipments', label: 'الشحنات الجوية' }} title={j.job_no} sub="شحنة جوية" action={<Badge v={j.status} />} />
       <ErrorNote error={error} />
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="md:col-span-2">

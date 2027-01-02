@@ -1,6 +1,7 @@
+import { Stamp } from 'lucide-react';
 import Link from 'next/link';
 import { api, hasRole, me } from '@/lib/api';
-import { Badge, Button, Card, ErrorNote, Field, PageTitle, Select, Table } from '@/components/ui';
+import { Badge, Button, Card, ErrorNote, Field, PageTitle, Select, Table, Tabs } from '@/components/ui';
 import { APPROVAL_AR, APPROVAL_TYPE_AR, fmtDate } from '@/lib/labels';
 import { createDelegation, revokeDelegation } from '@/app/actions';
 
@@ -19,20 +20,11 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageTitle
+        icon={Stamp}
         title="الموافقات"
         sub="أي عملية محتاجة موافقة مدير بتيجي هنا؛ صاحب الطلب ما يقدرش يوافق على طلبه، وكل قرار متسجل"
         action={
-          <div className="flex gap-2 text-sm">
-            {tabs.map(([k, l]) => (
-              <Link
-                key={k}
-                href={`/approvals?box=${k}`}
-                className={`rounded-full px-3 py-1 ${box === k ? 'bg-navy text-sand' : 'border bg-white'}`}
-              >
-                {l}
-              </Link>
-            ))}
-          </div>
+          <Tabs items={tabs.map(([k, l]) => ({ href: `/approvals?box=${k}`, label: l, on: box === k }))} />
         }
       />
       <ErrorNote error={error} />
@@ -46,7 +38,7 @@ async function List({ box }: { box: string }) {
   return (
     <Table head={['الطلب', 'النوع', 'مقدم الطلب', 'المستوى', 'الحالة', 'التاريخ']} empty="مفيش طلبات هنا">
       {data.items.map((a: any) => (
-        <tr key={a.approval_id} className="relative cursor-pointer border-t border-mist/20 hover:bg-sand/60">
+        <tr key={a.approval_id} className="relative cursor-pointer ">
           <td className="px-4 py-3">
             <Link href={`/approvals/${a.approval_id}`} className="font-medium text-orange after:absolute after:inset-0 after:content-['']">
               {a.approval_no}

@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { Badge, Button, Card, ErrorNote, PageTitle, Table } from '@/components/ui';
+import { Badge, Button, Card, Channel, ErrorNote, PageTitle, Table } from '@/components/ui';
 import { MODE_AR, fmtDate, fmtDay } from '@/lib/labels';
 import { selectOffer } from '@/app/actions';
 
@@ -19,6 +19,7 @@ export default async function Rfq({
   return (
     <>
       <PageTitle
+        back={{ href: '/rfqs', label: 'طلبات عروض الأسعار' }}
         title={r.rfq_no}
         sub={`${MODE_AR[r.mode]} · ${r.origin} → ${r.destination} · آخر موعد ${fmtDate(r.due_at)}`}
         action={<Badge v={r.status} />}
@@ -89,7 +90,9 @@ export default async function Rfq({
         {r.recipients.map((x: any) => (
           <tr key={x.recipient_id}>
             <td className="px-4 py-3">{x.supplier_name}</td>
-            <td className="px-4 py-3">{x.channel === 'WHATSAPP' ? '🟢 واتساب' : '✉️ إيميل'}</td>
+            <td className="px-4 py-3">
+              <Channel c={x.channel} />
+            </td>
             <td className="px-4 py-3" dir="ltr">
               {x.address}
             </td>

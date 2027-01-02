@@ -19,6 +19,7 @@ export default async function Conversation({
   return (
     <>
       <PageTitle
+        back={{ href: '/inbox', label: 'صندوق الرسائل' }}
         title={<bdi>{c.display_name ?? c.external_party}</bdi>}
         sub={
           <>
@@ -39,12 +40,12 @@ export default async function Conversation({
         {c.messages.map((m: any) => (
           <div key={m.message_id} className={`flex ${m.direction === 'IN' ? 'justify-start' : 'justify-end'}`}>
             <div
-              className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm shadow-sm ${m.direction === 'IN' ? 'bg-sand' : m.is_auto ? 'bg-navy/90 text-sand' : 'bg-orange/90 text-white'}`}
+              className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm animate-rise ${m.direction === 'IN' ? 'rounded-tr-sm bg-sand' : m.is_auto ? 'rounded-tl-sm bg-navy text-sand' : 'rounded-tl-sm bg-orange text-white'}`}
             >
               {m.subject && <div className="mb-1 text-xs font-semibold opacity-80">{m.subject}</div>}
               <div className="whitespace-pre-wrap">{m.body}</div>
               <div className="mt-1 flex justify-between gap-4 text-[11px] opacity-70">
-                <span>{m.direction === 'IN' ? (INTENT_AR[m.intent] ?? '') : m.is_auto ? '🤖 رد تلقائي' : 'موظف'}</span>
+                <span>{m.direction === 'IN' ? (INTENT_AR[m.intent] ?? '') : m.is_auto ? 'رد تلقائي من البوت' : 'موظف'}</span>
                 <span>
                   {fmtDate(m.created_at)} {m.direction === 'OUT' ? (TICK[m.delivery_status] ?? '') : ''}
                 </span>
@@ -65,7 +66,7 @@ export default async function Conversation({
             required
             rows={3}
             placeholder="اكتب ردك…"
-            className="flex-1 rounded-lg border border-mist/50 p-3 text-sm outline-none focus:border-orange"
+            className="flex-1 rounded-lg border border-sand-200 p-3 text-sm outline-none transition focus:border-orange focus:ring-3 focus:ring-orange/15"
           />
           <div className="self-end">
             <Button>إرسال</Button>
