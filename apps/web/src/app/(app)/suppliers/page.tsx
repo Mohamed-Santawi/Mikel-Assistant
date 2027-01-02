@@ -1,5 +1,6 @@
+import { Handshake, Star } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Button, Card, ErrorNote, Field, PageTitle, Select } from '@/components/ui';
+import { Button, Card, Channel, ErrorNote, Field, PageTitle, Select } from '@/components/ui';
 import { MODE_AR } from '@/lib/labels';
 import { addSupplierContact, createSupplier } from '@/app/actions';
 
@@ -11,7 +12,8 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageTitle
-        title="الموردون والوكلاء (M25)"
+        icon={Handshake}
+        title="الموردون والوكلاء"
         sub="كل جهة اتصال تختار أنواع الشحن اللي تستقبل لها طلبات عروض الأسعار وقناتها المفضلة"
       />
       <ErrorNote error={error} />
@@ -25,7 +27,7 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
                   {s.legal_name_en} · {s.country_code} · {s.currency}
                 </div>
               </div>
-              {s.is_preferred && <span className="rounded bg-orange/15 px-2 text-xs text-orange">مفضّل</span>}
+              {s.is_preferred && <span className="inline-flex items-center gap-1 rounded-full bg-orange/12 px-2.5 py-0.5 text-xs font-medium text-orange-600"><Star size={12} className="fill-orange text-orange" />مفضّل</span>}
             </div>
             <ul className="mt-3 space-y-1 text-sm">
               {s.contacts.map((c: any) => (
@@ -34,7 +36,7 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
                     {c.name} · {c.rfq_modes.map((m: string) => MODE_AR[m]).join('، ')}
                   </span>
                   <span dir="ltr" className="text-xs">
-                    {c.preferred_channel === 'WHATSAPP' ? `🟢 ${c.mobile}` : `✉️ ${c.email}`}
+                    <Channel c={c.preferred_channel} text={c.preferred_channel === 'WHATSAPP' ? c.mobile : c.email} />
                   </span>
                 </li>
               ))}

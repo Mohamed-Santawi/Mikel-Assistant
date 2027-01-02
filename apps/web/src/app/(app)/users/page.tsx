@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react';
 import { api, ApiError, hasRole, me } from '@/lib/api';
 import { Badge, Button, Card, ErrorNote, Field, PageTitle, Select, Table } from '@/components/ui';
 import { inviteUser, setUserRoles, setUserStatus } from '@/app/actions';
@@ -35,6 +36,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageTitle
+        icon={ShieldCheck}
         title="المستخدمين والصلاحيات"
         sub="كل موظف يدخل بإيميله؛ الصلاحيات هنا تحدد وش يقدر يشوف ويعمل في هذه الشركة"
       />
@@ -73,7 +75,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
 
       <Table head={['الموظف', 'الحالة', 'الصلاحيات', 'آخر نشاط', '']} empty="لا يوجد مستخدمين">
         {users.map((u) => (
-          <tr key={u.user_id} className="border-t border-mist/20 align-top">
+          <tr key={u.user_id} className="border-t border-sand-200 align-top">
             <td className="p-3">
               <div className="font-medium">{u.display_name}</div>
               <div className="text-xs text-navy-700" dir="ltr">

@@ -1,6 +1,7 @@
+import { MessagesSquare } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { Badge, PageTitle, Table } from '@/components/ui';
+import { Badge, Channel, PageTitle, Table, Tabs } from '@/components/ui';
 import { INTENT_AR, fmtDate } from '@/lib/labels';
 
 export const dynamic = 'force-dynamic';
@@ -17,22 +18,14 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   ];
   return (
     <>
-      <PageTitle title="صندوق الرسائل" sub="واتساب والإيميل في مكان واحد. الردود التلقائية تظهر بعلامة 🤖" />
-      <div className="mb-4 flex gap-2 text-sm">
-        {tabs.map(([v, l]) => (
-          <Link
-            key={l}
-            href={v ? `/inbox?status=${v}` : '/inbox'}
-            className={`rounded-full px-3 py-1 ${status === v ? 'bg-navy text-sand' : 'bg-white border border-mist/40'}`}
-          >
-            {l}
-          </Link>
-        ))}
-      </div>
+      <PageTitle icon={MessagesSquare} title="صندوق الرسائل" sub="واتساب والإيميل في مكان واحد. الردود التلقائية يرسلها البوت، والباقي يوصل للموظف المختص." />
+      <Tabs items={tabs.map(([v, l]) => ({ href: v ? `/inbox?status=${v}` : '/inbox', label: l, on: status === v }))} />
       <Table head={['القناة', 'الطرف', 'النوع', 'آخر رسالة', 'الموضوع', 'الحالة', 'الوقت']} empty="لا توجد محادثات">
         {data.items.map((c: any) => (
-          <tr key={c.conversation_id} className="relative cursor-pointer hover:bg-sand/60">
-            <td className="px-4 py-3">{c.channel === 'WHATSAPP' ? '🟢 واتساب' : '✉️ إيميل'}</td>
+          <tr key={c.conversation_id} className="relative cursor-pointer">
+            <td className="px-4 py-3">
+              <Channel c={c.channel} />
+            </td>
             <td className="px-4 py-3">
               {/* the link covers the whole row (after:inset-0), so a click anywhere on it opens the conversation */}
               <Link

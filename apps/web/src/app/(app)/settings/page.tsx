@@ -1,3 +1,4 @@
+import { Settings2 } from 'lucide-react';
 import { api, DEMO_USERS, hasRole, me } from '@/lib/api';
 import { Button, Card, ErrorNote, Field, PageTitle, Select } from '@/components/ui';
 import { INTENT_AR } from '@/lib/labels';
@@ -16,7 +17,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageTitle
-        title="فرق العمل والتنبيهات (M31)"
+        icon={Settings2}
+        title="فرق العمل والتنبيهات"
         sub="كل نوع طلب يروح لفريق؛ المهمة تُسند للأقل انشغالاً ويوصله تنبيه واتساب على رقمه"
       />
       <ErrorNote error={error} />

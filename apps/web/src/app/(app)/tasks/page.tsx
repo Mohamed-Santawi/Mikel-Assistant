@@ -1,6 +1,7 @@
+import { ClipboardList } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { Badge, Button, ErrorNote, PageTitle, Table } from '@/components/ui';
+import { Badge, Button, ErrorNote, PageTitle, Table, Tabs } from '@/components/ui';
 import { PRIORITY_AR, fmtDate } from '@/lib/labels';
 import { moveTask } from '@/app/actions';
 
@@ -26,20 +27,16 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageTitle
+        icon={ClipboardList}
         title="المهام"
         sub="كل طلب يحتاج موظف يتحول لمهمة، وتُسند تلقائياً للأقل انشغالاً في الفريق مع تنبيه واتساب"
         action={
-          <div className="flex gap-2 text-sm">
-            <Link href="/tasks" className={`rounded-full px-3 py-1 ${!mine ? 'bg-navy text-sand' : 'border bg-white'}`}>
-              الكل
-            </Link>
-            <Link
-              href="/tasks?mine=true"
-              className={`rounded-full px-3 py-1 ${mine ? 'bg-navy text-sand' : 'border bg-white'}`}
-            >
-              مهامي
-            </Link>
-          </div>
+          <Tabs
+            items={[
+              { href: '/tasks', label: 'الكل', on: !mine },
+              { href: '/tasks?mine=true', label: 'مهامي', on: !!mine },
+            ]}
+          />
         }
       />
       <ErrorNote error={error} />

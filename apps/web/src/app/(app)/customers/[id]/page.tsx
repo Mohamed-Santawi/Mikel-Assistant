@@ -16,7 +16,7 @@ export default async function Customer({
   const [c, contacts] = await Promise.all([api(`/v1/m23/customers/${id}`), api(`/v1/m23/customers/${id}/contacts`)]);
   return (
     <>
-      <PageTitle title={c.legal_name_ar} sub={`${c.customer_code} · ${c.legal_name_en}`} />
+      <PageTitle back={{ href: '/customers', label: 'العملاء' }} title={c.legal_name_ar} sub={`${c.customer_code} · ${c.legal_name_en}`} />
       <ErrorNote error={error} />
       <h2 className="mb-2 font-semibold">جهات الاتصال</h2>
       <Table
