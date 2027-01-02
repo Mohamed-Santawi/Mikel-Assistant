@@ -1,5 +1,6 @@
 # Render Blueprint: API + outbox relay in one web service (RELAY_IN_API=true).
 # Render → New → Blueprint → pick this repo. Fill the variables marked sync: false when Render asks.
+# Values written here (value:) are re-applied on every Blueprint sync and overwrite dashboard edits.
 services:
   - type: web
     name: early-arrive-api
@@ -39,5 +40,6 @@ services:
         sync: false
       - key: INTEGRATION_CLIENTS
         sync: false
+      # set in the dashboard (n8n webhook URLs); sync: false so a Blueprint sync never resets it
       - key: EVENT_WEBHOOKS
-        value: "[]"
+        sync: false
