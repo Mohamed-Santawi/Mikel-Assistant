@@ -15,7 +15,7 @@ import { RoadTrackingService } from '../m03-road/m03.module';
 import { InvoicesReadService } from '../m20-billing/m20.module';
 import type { ShipmentSummary } from '../shipment-summary';
 import { classify, type Classification, type Intent } from './classifier';
-import { R, type Lang } from './replies';
+import { R, saidSalam, type Lang } from './replies';
 import { normalizeAddress } from './address';
 
 export interface InboundMessage {
@@ -261,7 +261,7 @@ export class InboundService {
     const name = who.name.split(' ')[0];
     switch (c.intent) {
       case 'GREETING':
-        return { text: R.menu(lang, name) };
+        return { text: R.menu(lang, name, saidSalam(m.text ?? '')) };
       case 'SHIPMENT_STATUS': {
         const refs = [...c.refs.jobNos, ...c.refs.awbs, ...c.refs.containers, ...c.refs.bls];
         if (!refs.length) {
@@ -361,6 +361,8 @@ export class InboundService {
     c: Classification,
     convId: string,
   ): Promise<Decision> {
+    // a plain greeting is answered, not turned into a request for the sales team
+    if (c.intent === 'GREETING') return { text: R.welcomeUnknown(lang, saidSalam(m.text ?? '')) };
     const sensitive = ['SHIPMENT_STATUS', 'INVOICE', 'QUOTE_STATUS', 'DOCUMENTS'].includes(c.intent);
     const intent: Intent = sensitive ? 'HUMAN' : c.intent === 'COMPLAINT' ? 'COMPLAINT' : 'QUOTE_REQUEST';
     const open = await this.queries.openForConversationTx(tx, convId);
