@@ -54,10 +54,14 @@ export function shipmentLine(l: Lang, s: ShipmentSummary): string {
     : `• ${s.job_no} (${mode}) ${s.origin} → ${s.destination}: ${st}${when ? ', ' + when : ''}`;
 }
 
+/** «السلام عليكم» gets «وعليكم السلام» first, as anyone in Saudi Arabia would answer. */
+export const saidSalam = (text: string) => /السلام|سلام عليكم|salam|assalam/i.test(text);
+const salamAr = (salam?: boolean) => (salam ? 'وعليكم السلام ورحمة الله، ' : '');
+
 export const R = {
-  menu: (l: Lang, name?: string) =>
+  menu: (l: Lang, name?: string, salam?: boolean) =>
     l === 'AR'
-      ? `هلا والله ${name ?? ''} 👋 وش نقدر نخدمك فيه؟\n1) تبي تعرف وين شحنتك: أرسل رقم الشحنة أو البوليصة أو الحاوية\n2) الفواتير: أرسل رقم الفاتورة أو اكتب "فواتيري"\n3) تبي عرض سعر: اكتب "عرض سعر" مع التفاصيل\n4) تبي تكلم موظف: اكتب "موظف"${sign(l)}`
+      ? `${salamAr(salam)}هلا والله ${name ?? ''} 👋 وش نقدر نخدمك فيه؟\n1) تبي تعرف وين شحنتك: أرسل رقم الشحنة أو البوليصة أو الحاوية\n2) الفواتير: أرسل رقم الفاتورة أو اكتب "فواتيري"\n3) تبي عرض سعر: اكتب "عرض سعر" مع التفاصيل\n4) تبي تكلم موظف: اكتب "موظف"${sign(l)}`
       : `Hello ${name ?? ''} 👋 How can we help?\n1) Shipment status: send the job, AWB, B/L or container number\n2) Invoice: send the invoice number or write "my invoices"\n3) New quote: write "quote" with the details\n4) Talk to a person: write "agent"${sign(l)}`,
 
   shipments: (l: Lang, list: ShipmentSummary[]) =>
@@ -135,6 +139,12 @@ export const R = {
       : `${en[intent] ?? 'We received your message and passed it to the right team'}; expect a reply within about ${minutes} minutes.\nRequest no.: ${queryNo}${sign(l)}`;
   },
 
+  /** Greeting from a number we do not know: welcome and what we do; no request is opened until they ask for something. */
+  welcomeUnknown: (l: Lang, salam?: boolean) =>
+    l === 'AR'
+      ? `${salamAr(salam)}حيّاك الله في إيرلي أرايف 👋\nنخدمك في الشحن الجوي والبحري والبري والتخليص الجمركي.\n• تبي عرض سعر: اكتب من وين لوين، ونوع البضاعة، والوزن تقريباً\n• تبي تحجز شحنة: اكتب "حجز" مع التفاصيل\n• تبي تكلم أحد من فريقنا: اكتب "موظف"\nولو أنت عميل عندنا وتبي تتابع شحنة أو فاتورة، راسلنا من الرقم المسجّل عندنا.${sign(l)}`
+      : `Welcome to Early Arrive 👋\nWe handle air, ocean and road freight and customs clearance.\n• For a quote: write origin, destination, cargo and approximate weight\n• To book: write "booking" with the details\n• To talk to our team: write "agent"\nExisting customers: please message us from your registered number to follow a shipment or invoice.${sign(l)}`,
+
   alreadyWithTeam: (l: Lang, queryNo: string) =>
     l === 'AR'
       ? `طلبك رقم ${queryNo} عند الفريق وأضفنا رسالتك عليه، وبيتواصلون معك قريب إن شاء الله.${sign(l)}`
@@ -142,8 +152,8 @@ export const R = {
 
   unknownSender: (l: Lang, queryNo: string) =>
     l === 'AR'
-      ? `حيّاك الله في إيرلي أرايف 👋 رقمك أو إيميلك مو مسجّل عندنا، وفريق المبيعات بيتواصل معك قريب.\nرقم طلبك: ${queryNo}${sign(l)}`
-      : `Welcome to Early Arrive 👋 This number/email is not registered with us; our sales team will contact you shortly.\nRequest no.: ${queryNo}${sign(l)}`,
+      ? `حيّاك الله في إيرلي أرايف 👋 وصلنا طلبك، وفريق المبيعات بيتواصل معك قريب إن شاء الله.\nرقم طلبك: ${queryNo}${sign(l)}`
+      : `Welcome to Early Arrive 👋 We received your request; our sales team will contact you shortly.\nRequest no.: ${queryNo}${sign(l)}`,
 
   verifyFirst: (l: Lang, queryNo: string) =>
     l === 'AR'
