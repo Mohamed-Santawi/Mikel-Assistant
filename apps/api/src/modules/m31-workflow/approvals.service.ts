@@ -8,6 +8,11 @@ import { nextNumber } from '../../platform/db/numbering';
 import { assertTransition } from '../../platform/state/state-machine';
 import { M31_WF_APPROVALS } from '../../generated/state-machines';
 
+/** Built-in routes used until the company sets its own (same as create-admin.mjs). */
+const DEFAULT_ROUTES: Record<string, { name_ar: string; roles: string[] }> = {
+  AF_JOB_CANCEL: { name_ar: 'إلغاء شحنة جوية بعد الحجز', roles: ['AFM'] },
+};
+
 /** FRD M31 approval state table (FR-WF-011..015), generated from the spec. */
 export const APPROVAL_MACHINE = M31_WF_APPROVALS;
 
@@ -75,6 +80,7 @@ export class ApprovalsService {
     const fx = currency === company.base_currency ? 1 : r.fx_rate!;
     const amountBase = Math.round(r.amount * fx * 100) / 100;
 
+    await this.ensureDefaultRouteTx(tx, ctx, r.approval_type);
     const matrix = await tx
       .selectFrom('m31.wf_matrix')
       .selectAll()
@@ -622,6 +628,46 @@ export class ApprovalsService {
   }
 
   // ------------------------------------------------------------------ matrix and delegations
+  /**
+   * A company that never set up a route for a built-in approval type gets the default one (version 1),
+   * so the feature works on day one. Once the admin edits the matrix, their versions win.
+   */
+  private async ensureDefaultRouteTx(tx: Tx, ctx: TenantContext, type: string) {
+    const d = DEFAULT_ROUTES[type];
+    if (!d) return;
+    const any = await tx
+      .selectFrom('m31.wf_matrix')
+      .select('matrix_id')
+      .where('approval_type', '=', type)
+      .where('company_id', '=', ctx.companyId)
+      .executeTakeFirst();
+    if (any) return;
+    const row = await tx
+      .insertInto('m31.wf_matrix')
+      .values({
+        version: 1,
+        approval_type: type,
+        name_ar: d.name_ar,
+        band_from: '0',
+        band_to: '999999999999',
+        levels: JSON.stringify(d.roles.map((role) => ({ role }))),
+        effective_from: sql<Date>`current_date`,
+        approved_by: [],
+        tenant_id: ctx.tenantId,
+        company_id: ctx.companyId,
+        created_by: ctx.userId,
+      })
+      .returning('matrix_id')
+      .executeTakeFirstOrThrow();
+    await audit(tx, ctx, {
+      module: 'M31',
+      table: 'wf_matrix',
+      recordId: row.matrix_id,
+      action: 'CREATE',
+      new: { approval_type: type, roles: d.roles, default: true },
+    });
+  }
+
   matrix(ctx: TenantContext) {
     return withTenant(this.db, ctx, async (tx) => ({
       items: await tx

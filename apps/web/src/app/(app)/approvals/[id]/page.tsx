@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Badge, Button, Card, ErrorNote, PageTitle } from '@/components/ui';
-import { APPROVAL_AR, APPROVAL_TYPE_AR, DECISION_AR, fmtDate } from '@/lib/labels';
+import { APPROVAL_AR, APPROVAL_TYPE_AR, DECISION_AR, ROLE_AR, fmtDate } from '@/lib/labels';
 import { cancelApproval, decideApproval, resubmitApproval } from '@/app/actions';
 
 export const dynamic = 'force-dynamic';
@@ -23,9 +23,13 @@ export default async function Approval({
     <>
       <PageTitle
         back={{ href: '/approvals', label: 'الموافقات' }}
-        title={a.approval_no}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {a.approval_no}
+            <Badge v={a.status === 'PENDING' ? 'PENDING_APPROVAL' : a.status} label={APPROVAL_AR[a.status]} />
+          </span>
+        }
         sub={APPROVAL_TYPE_AR[a.approval_type] ?? a.approval_type}
-        action={<Badge v={a.status === 'PENDING' ? 'PENDING_APPROVAL' : a.status} label={APPROVAL_AR[a.status]} />}
       />
       <ErrorNote error={error} />
       <div className="grid gap-6 md:grid-cols-3">
@@ -70,8 +74,8 @@ export default async function Approval({
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-navy text-xs text-sand">
                   {l.level}
                 </span>
-                <span dir="ltr" className="font-mono text-xs">
-                  {l.role}
+                <span className="text-sm font-medium">
+                  {ROLE_AR[l.role] ?? l.role}
                 </span>
                 <span className="flex-1">
                   {l.decision ? (
@@ -133,7 +137,7 @@ export default async function Approval({
                 name="reason"
                 required
                 placeholder="سبب سحب الطلب"
-                className="w-full rounded border px-2 py-1 text-sm"
+                className="w-full rounded-lg border border-sand-200 px-2.5 py-1.5 outline-none focus:border-orange text-sm"
               />
               <Button tone="ghost">سحب الطلب</Button>
             </form>

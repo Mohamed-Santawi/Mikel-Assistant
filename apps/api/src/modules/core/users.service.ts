@@ -194,6 +194,46 @@ export class UsersService {
     });
   }
 
+  /** Name, mobile and language. A user edits their own; an admin edits anyone's. */
+  async setProfile(
+    ctx: TenantContext,
+    userId: string,
+    b: { display_name: string; mobile?: string | null; language?: 'AR' | 'EN' },
+  ) {
+    if (userId !== ctx.userId && !ctx.roles?.includes('ADM')) {
+      throw new AppError(403, 'AUTH-E014', 'You can only edit your own profile.', 'تقدر تعدّل بياناتك أنت بس.');
+    }
+    return withTenant(this.db, ctx, async (tx) => {
+      const before = await tx
+        .selectFrom('core.users')
+        .select(['oidc_subject', 'display_name', 'mobile', 'language'])
+        .where('user_id', '=', userId)
+        .executeTakeFirst();
+      if (!before) throw new AppError(404, 'GEN-E404', 'User not found.', 'المستخدم غير موجود.');
+      await tx
+        .updateTable('core.users')
+        .set({
+          display_name: b.display_name.trim(),
+          ...(b.mobile !== undefined ? { mobile: b.mobile || null } : {}),
+          ...(b.language ? { language: b.language } : {}),
+          updated_at: new Date(),
+          row_version: sql`row_version + 1`,
+        })
+        .where('user_id', '=', userId)
+        .execute();
+      await audit(tx, ctx, {
+        module: 'CORE',
+        table: 'core.users',
+        recordId: userId,
+        action: 'UPDATE',
+        old: { display_name: before.display_name, mobile: before.mobile, language: before.language },
+        new: b,
+      });
+      if (before.oidc_subject) this.identities.forget(before.oidc_subject);
+      return { user_id: userId, display_name: b.display_name.trim() };
+    });
+  }
+
   private async userTx(tx: Tx, userId: string) {
     const u = await tx
       .selectFrom('core.users')

@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { LogOut, Repeat2 } from 'lucide-react';
+import { ROLE_AR } from '@/lib/labels';
 import { Nav } from '@/components/nav';
 import { Wordmark } from '@/components/brand';
 import { AUTH_MODE } from '@/lib/auth-config';
@@ -38,12 +40,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
 }
 
-function Initials({ name }: { name?: string | null }) {
-  const parts = (name ?? '؟').trim().split(/\s+/);
-  const t = (parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '');
+/** First letter of the first name, on the brand navy with an orange edge. */
+function Avatar({ name }: { name?: string | null }) {
+  const letter = (name ?? '').trim().charAt(0) || '؟';
   return (
-    <span className="grid size-9 place-items-center rounded-full bg-navy text-sm font-semibold text-sand ring-2 ring-orange/70 ring-offset-2">
-      {t}
+    <span
+      aria-hidden
+      className="grid size-9 shrink-0 place-items-center rounded-full bg-navy text-[15px] font-bold text-sand shadow-[inset_0_-3px_0_var(--color-orange)]"
+    >
+      {letter}
     </span>
   );
 }
@@ -72,7 +77,7 @@ async function DemoSwitcher() {
           <Repeat2 size={16} /> تبديل
         </button>
       </form>
-      <Initials name={u.name} />
+      <Avatar name={u.name} />
     </>
   );
 }
@@ -97,15 +102,19 @@ function UserBar({ m }: { m: Awaited<ReturnType<typeof me>> }) {
       {m.companies.length === 1 && (
         <span className="ml-auto hidden text-navy-700 sm:inline">{m.companies[0]!.legal_name_ar}</span>
       )}
-      <div className="flex items-center gap-3">
-        <div className="text-left leading-tight" dir="rtl">
-          <div className="font-semibold">{m.user?.display_name}</div>
-          <div className="text-[11px] text-mist" dir="ltr">
-            {m.roles.join(' ')}
-          </div>
-        </div>
-        <Initials name={m.user?.display_name} />
-      </div>
+      <Link
+        href="/account"
+        title="حسابي"
+        className="flex items-center gap-2.5 rounded-xl py-1 pe-1 ps-3 transition-colors hover:bg-sand"
+      >
+        <Avatar name={m.user?.display_name} />
+        <span className="leading-tight">
+          <span className="block font-semibold">{m.user?.display_name}</span>
+          <span className="block text-[11px] text-navy-700">
+            {m.roles.map((r) => ROLE_AR[r] ?? r).slice(0, 2).join('، ')}
+          </span>
+        </span>
+      </Link>
       <form action={signOut}>
         <button
           className={`${iconBtn} text-navy-700 hover:bg-red-50 hover:text-red-700`}

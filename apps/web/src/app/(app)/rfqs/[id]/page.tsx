@@ -20,9 +20,13 @@ export default async function Rfq({
     <>
       <PageTitle
         back={{ href: '/rfqs', label: 'طلبات عروض الأسعار' }}
-        title={r.rfq_no}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {r.rfq_no}
+            <Badge v={r.status} />
+          </span>
+        }
         sub={`${MODE_AR[r.mode]} · ${r.origin} → ${r.destination} · آخر موعد ${fmtDate(r.due_at)}`}
-        action={<Badge v={r.status} />}
       />
       <ErrorNote error={error} />
       <Card className="mb-6 text-sm">
@@ -72,8 +76,8 @@ export default async function Rfq({
                       <input type="hidden" name="response_id" value={p.response_id} />
                       {!p.amount && (
                         <>
-                          <input name="amount" placeholder="السعر" className="w-20 rounded border px-2 py-1" />
-                          <input name="currency" placeholder="SAR" className="w-14 rounded border px-2 py-1" />
+                          <input name="amount" placeholder="السعر" className="w-20 rounded-lg border border-sand-200 px-2.5 py-1.5 outline-none focus:border-orange" />
+                          <input name="currency" placeholder="SAR" className="w-14 rounded-lg border border-sand-200 px-2.5 py-1.5 outline-none focus:border-orange" />
                         </>
                       )}
                       <Button>اختيار</Button>

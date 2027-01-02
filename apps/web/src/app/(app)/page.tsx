@@ -43,12 +43,15 @@ function today() {
 }
 
 export default async function Home() {
-  const [m, sum, tasks, conv] = await Promise.all([
+  const [m, sum, mine, conv] = await Promise.all([
     me(),
     api('/v1/dashboard/summary'),
     api('/v1/m31/tasks?mine=true'),
     api('/v1/m35/conversations?status=WAITING_STAFF'),
   ]);
+  // Nothing assigned to me: a manager still wants to see what the team has open
+  const team = !mine.items.length && sum.open_tasks > 0;
+  const tasks = team ? await api('/v1/m31/tasks') : mine;
   const c = sum.conversations;
   const waiting: number = c.by_status.WAITING_STAFF ?? 0;
   const first = (m.user?.display_name ?? '').split(/\s+/)[0];
@@ -152,10 +155,10 @@ export default async function Home() {
 
         <div className="flex flex-col gap-6 lg:col-span-2">
           <Panel
-            title="مهامي"
+            title={team ? 'مهام الفريق المفتوحة' : 'مهامي'}
             icon={ClipboardList}
             action={
-              <Link href="/tasks" className="text-sm text-orange-600 hover:underline">
+              <Link href={team ? '/tasks' : '/tasks?mine=true'} className="text-sm text-orange-600 hover:underline">
                 الكل
               </Link>
             }
@@ -168,7 +171,12 @@ export default async function Home() {
                       href="/tasks"
                       className="-mx-3 flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-sand/70"
                     >
-                      <span className="truncate">{t.title}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate">{t.title}</span>
+                        {team && t.queue_name_ar && (
+                          <span className="block text-xs text-navy-700">فريق {t.queue_name_ar}</span>
+                        )}
+                      </span>
                       <Badge v={t.priority} label={PRIORITY_AR[t.priority]} />
                     </Link>
                   </li>
@@ -186,14 +194,14 @@ export default async function Home() {
                 <CountUp to={c.auto_replies_24h} />
               </span>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="img" aria-label={`${autoShare}%`}>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" role="img" aria-label={`${autoShare}%`} title={`${autoShare}%`}>
               <div
                 className="h-full rounded-full bg-orange transition-[width] duration-1000"
                 style={{ width: `${Math.min(100, autoShare)}%` }}
               />
             </div>
             <p className="mt-2 text-xs text-navy-700">
-              البوت رد على {autoShare}% من الرسائل الواردة بدون تدخل موظف
+              {c.auto_replies_24h} رد من البوت على {c.inbound_24h} رسالة واردة، من غير ما موظف يتدخل
             </p>
           </Panel>
         </div>

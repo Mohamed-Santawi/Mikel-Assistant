@@ -283,6 +283,19 @@ export async function setUserStatus(f: FormData) {
   revalidatePath('/users');
 }
 
+export async function saveProfile(f: FormData) {
+  try {
+    await api(`/v1/core/users/${s(f, 'user_id')}/profile`, {
+      method: 'PUT',
+      body: { display_name: s(f, 'display_name'), mobile: s(f, 'mobile') ?? null, language: s(f, 'language') },
+    });
+  } catch (e) {
+    fail('/account', e);
+  }
+  revalidatePath('/', 'layout');
+  redirect('/account?saved=1');
+}
+
 // ---------------------------------------------------------------- approvals (M31)
 export async function decideApproval(id: string, f: FormData) {
   try {

@@ -17,7 +17,7 @@ export class CoreService {
         .execute();
       const user = await tx
         .selectFrom('core.users')
-        .select(['user_id', 'display_name', 'language', 'kind', 'email', 'status'])
+        .select(['user_id', 'display_name', 'language', 'kind', 'email', 'mobile', 'status'])
         .where('user_id', '=', ctx.userId)
         .executeTakeFirst();
       return {

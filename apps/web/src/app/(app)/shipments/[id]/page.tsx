@@ -45,7 +45,14 @@ export default async function Job({
   ];
   return (
     <>
-      <PageTitle back={{ href: '/shipments', label: 'الشحنات الجوية' }} title={j.job_no} sub="شحنة جوية" action={<Badge v={j.status} />} />
+      <PageTitle back={{ href: '/shipments', label: 'الشحنات الجوية' }} title={
+          <span className="flex flex-wrap items-center gap-3">
+            {j.job_no}
+            <Badge v={j.status} />
+          </span>
+        }
+        sub="شحنة جوية"
+      />
       <ErrorNote error={error} />
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="md:col-span-2">
@@ -60,49 +67,73 @@ export default async function Job({
         </Card>
         <Card>
           <h2 className="mb-3 font-semibold">الخطوة التالية</h2>
-          <div className="flex flex-col gap-2">
-            {j.allowed_transitions.map((to: string) =>
-              to === 'CANCELLED' && CANCEL_NEEDS_APPROVAL.includes(j.status) ? (
-                pending ? (
-                  <Link
-                    key={to}
-                    href={`/approvals/${pending.approval_id}`}
-                    className="rounded-lg bg-orange/10 p-2 text-sm text-orange"
-                  >
-                    طلب الإلغاء {pending.approval_no}: {APPROVAL_AR[pending.status]} ←
-                  </Link>
-                ) : (
-                  <form key={to} action={requestAirJobCancel.bind(null, id)} className="flex gap-2">
-                    <input type="hidden" name="row_version" value={j.row_version} />
-                    <input
-                      name="reason"
-                      required
-                      minLength={3}
-                      placeholder="سبب الإلغاء"
-                      className="flex-1 rounded border px-2 text-sm"
-                    />
-                    <Button tone="danger">طلب إلغاء (يحتاج موافقة)</Button>
-                  </form>
-                )
-              ) : (
-                <form key={to} action={moveAirJob.bind(null, id)} className="flex gap-2">
-                  <input type="hidden" name="to" value={to} />
-                  <input type="hidden" name="row_version" value={j.row_version} />
-                  {to === 'CANCELLED' && (
-                    <input
-                      name="reason"
-                      required
-                      placeholder="سبب الإلغاء"
-                      className="flex-1 rounded border px-2 text-sm"
-                    />
-                  )}
-                  <Button tone={to === 'CANCELLED' ? 'danger' : 'primary'}>{STATUS_AR[to] ?? to}</Button>
-                </form>
-              ),
-            )}
-            {!j.allowed_transitions.length && <p className="text-sm text-navy-700">لا توجد خطوات أخرى.</p>}
-          </div>
-          <p className="mt-4 text-xs text-navy-700">
+          {(() => {
+            const next = j.allowed_transitions.filter((t: string) => t !== 'CANCELLED');
+            const canCancel = j.allowed_transitions.includes('CANCELLED');
+            const needsApproval = CANCEL_NEEDS_APPROVAL.includes(j.status);
+            return (
+              <>
+                <div className="flex flex-col gap-2">
+                  {next.map((to: string) => (
+                    <form key={to} action={moveAirJob.bind(null, id)}>
+                      <input type="hidden" name="to" value={to} />
+                      <input type="hidden" name="row_version" value={j.row_version} />
+                      <button className="flex w-full items-center justify-between rounded-lg bg-navy px-4 py-2.5 text-sm font-medium text-sand shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)] transition hover:bg-navy-700 active:scale-[0.98]">
+                        <span>نقل إلى: {STATUS_AR[to] ?? to}</span>
+                        <span aria-hidden>‹</span>
+                      </button>
+                    </form>
+                  ))}
+                  {!next.length && !canCancel && <p className="text-sm text-navy-700">لا توجد خطوات أخرى.</p>}
+                </div>
+
+                {canCancel && (
+                  <div className="mt-5 border-t border-sand-200 pt-4">
+                    {needsApproval && pending ? (
+                      <Link
+                        href={`/approvals/${pending.approval_id}`}
+                        className="block rounded-lg border border-orange/40 bg-orange/8 p-3 text-sm text-orange-600 hover:border-orange"
+                      >
+                        طلب الإلغاء {pending.approval_no}: {APPROVAL_AR[pending.status]}
+                        <span className="mt-0.5 block text-xs text-navy-700">اضغط عشان تتابع الطلب</span>
+                      </Link>
+                    ) : (
+                      <details className="group">
+                        <summary className="flex list-none items-center justify-between text-sm font-medium text-red-700 [&::-webkit-details-marker]:hidden">
+                          {needsApproval ? 'طلب إلغاء الشحنة' : 'إلغاء الشحنة'}
+                          <span className="text-xs text-navy-700 group-open:hidden">اضغط للفتح</span>
+                        </summary>
+                        <form
+                          action={needsApproval ? requestAirJobCancel.bind(null, id) : moveAirJob.bind(null, id)}
+                          className="mt-3 space-y-2"
+                        >
+                          <input type="hidden" name="to" value="CANCELLED" />
+                          <input type="hidden" name="row_version" value={j.row_version} />
+                          <textarea
+                            name="reason"
+                            required
+                            minLength={3}
+                            rows={2}
+                            placeholder="سبب الإلغاء"
+                            className="w-full rounded-lg border border-sand-200 px-3 py-2 text-sm outline-none transition focus:border-red-400 focus:ring-3 focus:ring-red-100"
+                          />
+                          <button className="w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100 active:scale-[0.98]">
+                            {needsApproval ? 'إرسال طلب الإلغاء للموافقة' : 'تأكيد الإلغاء'}
+                          </button>
+                          {needsApproval && (
+                            <p className="text-xs leading-5 text-navy-700">
+                              الشحنة محجوزة، فالإلغاء محتاج موافقة مدير الشحن الجوي. الطلب هيظهر في صفحة الموافقات.
+                            </p>
+                          )}
+                        </form>
+                      </details>
+                    )}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+          <p className="mt-4 text-xs leading-5 text-navy-700">
             العميل يقدر يسأل عن الشحنة على الواتساب برقمها ويوصله الرد بالحالة الجديدة فوراً.
           </p>
         </Card>
@@ -123,16 +154,16 @@ export default async function Job({
               name="file"
               required
               accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx"
-              className="text-sm"
+              className="text-sm file:me-3 file:rounded-lg file:border-0 file:bg-navy file:px-3 file:py-2 file:text-sand hover:file:bg-navy-700"
             />
           </label>
           <label className="block">
             <span className="mb-1 block text-navy-700">الاسم</span>
-            <input name="title" placeholder="مثلاً: بوليصة الشحن" className="rounded border px-2 py-1" />
+            <input name="title" placeholder="مثلاً: بوليصة الشحن" className="rounded-lg border border-sand-200 bg-white px-3 py-2 outline-none transition focus:border-orange" />
           </label>
           <label className="block">
             <span className="mb-1 block text-navy-700">النوع</span>
-            <select name="doc_class" defaultValue="SHIPMENT" className="rounded border px-2 py-1">
+            <select name="doc_class" defaultValue="SHIPMENT" className="rounded-lg border border-sand-200 bg-white px-3 py-2 outline-none transition focus:border-orange">
               {Object.entries(DOC_CLASS_AR).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}

@@ -1,7 +1,7 @@
 import { Settings2 } from 'lucide-react';
 import { api, hasRole, me } from '@/lib/api';
 import { Badge, Button, Card, ErrorNote, Field, PageTitle, Select, Table } from '@/components/ui';
-import { APPROVAL_TYPE_AR, INTENT_AR } from '@/lib/labels';
+import { APPROVAL_TYPE_AR, INTENT_AR, ROLE_AR } from '@/lib/labels';
 import { addMatrix, addQueueMember, deactivateMatrix } from '@/app/actions';
 
 export const dynamic = 'force-dynamic';
@@ -94,7 +94,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               {Number(r.band_to) >= 1e11 ? '∞' : Number(r.band_to).toLocaleString('en')}
             </td>
             <td className="px-4 py-3 text-xs" dir="ltr">
-              {r.levels.map((l: any) => l.role).join(' → ')}
+              {r.levels.map((l: any) => ROLE_AR[l.role] ?? l.role).join(' ثم ')}
             </td>
             <td className="px-4 py-3 text-xs">v{r.version}</td>
             <td className="px-4 py-3">

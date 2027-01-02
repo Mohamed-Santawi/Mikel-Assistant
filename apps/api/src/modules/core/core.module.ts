@@ -21,6 +21,16 @@ const Invite = z.object({
   password: z.string().min(10).max(72).optional(),
 });
 const SetRoles = z.object({ roles: RoleCodes, branch_id: z.string().uuid().optional() });
+const Profile = z.object({
+  display_name: z.string().trim().min(2).max(200),
+  mobile: z
+    .string()
+    .regex(/^\+[1-9]\d{7,14}$/)
+    .nullable()
+    .optional()
+    .or(z.literal('')),
+  language: z.enum(['AR', 'EN']).optional(),
+});
 const SetStatus = z.object({ status: z.enum(['ACTIVE', 'LOCKED', 'REMOVED']) });
 
 @Controller('v1/core')
@@ -55,6 +65,14 @@ class CoreController {
   ) {
     const p = parse(SetRoles, b);
     return this.users.setRoles(ctx, id, p.roles, p.branch_id);
+  }
+  /** Own profile for anyone; other users' for ADM (checked in the service). */
+  @Put('users/:user_id/profile') setProfile(
+    @Tenant() ctx: TenantContext,
+    @Param('user_id', ParseUUIDPipe) id: string,
+    @Body() b: unknown,
+  ) {
+    return this.users.setProfile(ctx, id, parse(Profile, b));
   }
   @Post('users/:user_id/status') @Roles('ADM') setStatus(
     @Tenant() ctx: TenantContext,

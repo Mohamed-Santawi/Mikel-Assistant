@@ -35,7 +35,7 @@ export interface Me {
   user_id: string;
   company_id: string;
   roles: string[];
-  user: { display_name: string; email: string | null; language: string } | null;
+  user: { user_id: string; display_name: string; email: string | null; mobile?: string | null; language: string } | null;
   companies: { company_id: string; legal_name_ar: string; legal_name_en: string }[];
 }
 
